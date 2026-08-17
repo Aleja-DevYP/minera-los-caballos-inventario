@@ -4,32 +4,32 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from .database import engine, Base, SessionLocal
-from .models import User
+from .models import Usuario
 from .auth import get_password_hash
 from .routers import auth, products, movements, dashboard
 
 Base.metadata.create_all(bind=engine)
 
-def seed_admin():
+def sembrar_admin():
     db = SessionLocal()
     try:
-        admin = db.query(User).filter(User.username == "admin").first()
+        admin = db.query(Usuario).filter(Usuario.nombre_usuario == "admin").first()
         if not admin:
-            admin = User(
-                username="admin",
-                full_name="Ing. Carlos Zorrilla",
-                email="admin@mineraloscaballos.com",
-                hashed_password=get_password_hash("admin123"),
-                role="admin",
-                is_active=True
+            admin = Usuario(
+                nombre_usuario="admin",
+                nombre_completo="Ing. Carlos Zorrilla",
+                correo="carlos.zorrilla@mineraloscaballos.com",
+                contrasena_hash=get_password_hash("admin123"),
+                rol="admin",
+                activo=True
             )
             db.add(admin)
             db.commit()
-            print("Admin user seeded: admin / admin123")
+            print("Usuario administrador creado: admin / admin123")
     finally:
         db.close()
 
-seed_admin()
+sembrar_admin()
 
 app = FastAPI(
     title="Sistema de Inventario - Minera Los Caballos",

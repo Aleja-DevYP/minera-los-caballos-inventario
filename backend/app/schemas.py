@@ -2,108 +2,113 @@ from datetime import datetime
 from typing import List, Optional
 from pydantic import BaseModel
 
-class UserBase(BaseModel):
-    username: str
-    full_name: str
-    email: Optional[str] = None
-    role: str = "almacenero"
+# Esquemas de Usuario
+class UsuarioBase(BaseModel):
+    nombre_usuario: str
+    nombre_completo: str
+    correo: Optional[str] = None
+    rol: str = "almacenero"
 
-class UserCreate(UserBase):
-    password: str
+class UsuarioCreate(UsuarioBase):
+    contrasena: str
 
-class UserResponse(UserBase):
+class UsuarioResponse(UsuarioBase):
     id: int
-    is_active: bool
-    created_at: datetime
+    activo: bool
+    fecha_creacion: datetime
     class Config:
         from_attributes = True
 
 class Token(BaseModel):
     access_token: str
     token_type: str
-    user: UserResponse
+    usuario: UsuarioResponse
 
 class TokenData(BaseModel):
-    username: Optional[str] = None
+    nombre_usuario: Optional[str] = None
 
-class ProductBase(BaseModel):
-    name: str
-    category: Optional[str] = None
-    unit_of_measure: str
-    min_stock: float = 0.0
+# Esquemas de Producto
+class ProductoBase(BaseModel):
+    nombre: str
+    categoria: Optional[str] = None
+    unidad_medida: str
+    stock_minimo: float = 0.0
 
-class ProductCreate(ProductBase):
+class ProductoCreate(ProductoBase):
     id: Optional[int] = None
 
-class ProductUpdate(BaseModel):
-    name: Optional[str] = None
-    category: Optional[str] = None
-    unit_of_measure: Optional[str] = None
-    min_stock: Optional[float] = None
-    status: Optional[str] = None
+class ProductoUpdate(BaseModel):
+    nombre: Optional[str] = None
+    categoria: Optional[str] = None
+    unidad_medida: Optional[str] = None
+    stock_minimo: Optional[float] = None
+    estado: Optional[str] = None
 
-class ProductResponse(ProductBase):
+class ProductoResponse(ProductoBase):
     id: int
-    current_stock: float
-    avg_unit_cost: float
-    total_cost: float
-    status: str
-    stockout_count: int
-    created_at: datetime
-    updated_at: datetime
+    stock_actual: float
+    costo_unitario_promedio: float
+    costo_total: float
+    estado: str
+    contador_quiebres: int
+    fecha_creacion: datetime
+    fecha_actualizacion: datetime
     class Config:
         from_attributes = True
 
-class MovementItemCreate(BaseModel):
-    product_id: int
-    quantity: float
-    total_cost: Optional[float] = None
-    unit_cost: Optional[float] = None
-    notes: Optional[str] = None
+# Esquemas de Detalle de Movimiento
+class DetalleMovimientoCreate(BaseModel):
+    id_producto: int
+    cantidad: float
+    costo_total: Optional[float] = None
+    costo_unitario: Optional[float] = None
+    notas: Optional[str] = None
 
-class MovementItemResponse(BaseModel):
+class DetalleMovimientoResponse(BaseModel):
     id: int
-    product_id: int
-    product_name: Optional[str] = None
-    unit_of_measure: Optional[str] = None
-    quantity: float
-    unit_cost: float
-    total_cost: float
-    notes: Optional[str] = None
+    id_producto: int
+    nombre_producto: Optional[str] = None
+    unidad_medida: Optional[str] = None
+    cantidad: float
+    costo_unitario: float
+    costo_total: float
+    notas: Optional[str] = None
     class Config:
         from_attributes = True
 
-class MovementCreate(BaseModel):
-    movement_type: str
-    cost_center: Optional[str] = None
-    notes: Optional[str] = None
-    items: List[MovementItemCreate]
+# Esquemas de Movimiento
+class MovimientoCreate(BaseModel):
+    tipo_movimiento: str # entrada / salida / carga_inicial
+    centro_costo: Optional[str] = None
+    notas: Optional[str] = None
+    detalles: List[DetalleMovimientoCreate]
 
-class MovementVoid(BaseModel):
-    cancel_reason: str
+class MovimientoAnular(BaseModel):
+    motivo_anulacion: str
 
-class MovementResponse(BaseModel):
+class MovimientoResponse(BaseModel):
     id: int
-    movement_number: Optional[int] = None
-    movement_type: str
-    cost_center: Optional[str] = None
-    registered_by: Optional[str] = None
-    status: str
-    cancel_reason: Optional[str] = None
-    notes: Optional[str] = None
-    created_at: datetime
-    items: List[MovementItemResponse] = []
+    numero_movimiento: Optional[int] = None
+    tipo_movimiento: str
+    centro_costo: Optional[str] = None
+    registrado_por: Optional[str] = None
+    estado: str
+    motivo_anulacion: Optional[str] = None
+    notas: Optional[str] = None
+    fecha_registro: datetime
+    detalles: List[DetalleMovimientoResponse] = []
     class Config:
         from_attributes = True
 
-class DashboardStats(BaseModel):
-    total_products: int
-    active_products: int
-    products_with_stock: int
-    total_inventory_value_usd: float
-    low_stock_alerts: int
-    stockouts_count: int
-    monthly_entries_qty: float
-    monthly_exits_qty: float
-    monthly_entries_val: float
-    monthly_exits_val: float
+# Esquemas del Dashboard
+class EstadisticasDashboard(BaseModel):
+    total_productos: int
+    productos_activos: int
+    productos_con_stock: int
+    valor_total_inventario_usd: float
+    alertas_stock_minimo: int
+    total_quiebres_stock: int
+    entradas_mes_cantidad: float
+    entradas_mes_valor: float
+    salidas_mes_cantidad: float
+    salidas_mes_valor: float

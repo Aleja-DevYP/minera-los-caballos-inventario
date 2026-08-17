@@ -1,3 +1,7 @@
+# Despliegue en Render (Infrastructure-as-Code)
+# Web Service (API + frontend estático) + PostgreSQL gestionado.
+# Al hacer push a la rama main, Render crea/actualiza el entorno de producción.
+
 services:
   - type: web
     name: minera-los-caballos-inventario
@@ -5,14 +9,17 @@ services:
     buildCommand: pip install -r backend/requirements.txt
     startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
     envVars:
+      # Cadena de conexión generada automáticamente desde la base "minera-db".
       - key: DATABASE_URL
         fromDatabase:
           name: minera-db
           property: connectionString
+      # Clave secreta aleatoria del JWT (se genera al desplegar).
       - key: SECRET_KEY
         generateValue: true
       - key: ALGORITHM
         value: HS256
+      # Expiración del token: 24 horas (1440 minutos).
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: 1440
       - key: ENVIRONMENT

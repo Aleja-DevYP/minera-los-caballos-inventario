@@ -1,91 +1,91 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
-from ..models import Product, Movement, MovementItem
+from ..models import Producto, Movimiento, DetalleMovimiento
 
-def recalculate_product_pmp(db: Session, product_id: int):
-    product = db.query(Product).filter(Product.id == product_id).first()
-    if not product:
+def recalcular_pmp_producto(db: Session, id_producto: int):
+    producto = db.query(Producto).filter(Producto.id == id_producto).first()
+    if not producto:
         return
-    items = (
-        db.query(MovementItem)
-        .join(Movement)
-        .filter(MovementItem.product_id == product_id)
-        .filter(Movement.status == "activo")
-        .order_by(Movement.created_at.asc(), Movement.id.asc())
+    detalles = (
+        db.query(DetalleMovimiento)
+        .join(Movimiento)
+        .filter(DetalleMovimiento.id_producto == id_producto)
+        .filter(Movimiento.estado == "activo")
+        .order_by(Movimiento.fecha_registro.asc(), Movimiento.id.asc())
         .all()
     )
     stock = 0.0
-    accumulated_qty = 0.0
-    accumulated_cost = 0.0
-    avg_cost = 0.0
-    stockouts = 0
-    for item in items:
-        m_type = item.movement.movement_type
-        qty = item.quantity
-        if m_type in ["carga_inicial", "entrada"]:
-            accumulated_qty += qty
-            accumulated_cost += item.total_cost
-            stock += qty
-            if accumulated_qty > 0:
-                avg_cost = accumulated_cost / accumulated_qty
-        elif m_type == "salida":
-            stock -= qty
-            item.unit_cost = avg_cost
-            item.total_cost = round(qty * avg_cost, 4)
+    cantidad_acumulada = 0.0
+    costo_acumulado = 0.0
+    costo_promedio = 0.0
+    quiebres = 0
+    for item in detalles:
+        t_mov = item.movimiento.tipo_movimiento
+        cant = item.cantidad
+        if t_mov in ["carga_inicial", "entrada"]:
+            cantidad_acumulada += cant
+            costo_acumulado += item.costo_total
+            stock += cant
+            if cantidad_acumulada > 0:
+                costo_promedio = costo_acumulado / cantidad_acumulada
+        elif t_mov == "salida":
+            stock -= cant
+            item.costo_unitario = costo_promedio
+            item.costo_total = round(cant * costo_promedio, 4)
             if stock <= 0:
-                stockouts += 1
+                quiebres += 1
                 stock = 0.0
-                accumulated_qty = 0.0
-                accumulated_cost = 0.0
-    product.current_stock = round(max(stock, 0.0), 4)
-    product.avg_unit_cost = round(avg_cost, 4)
-    product.total_cost = round(product.current_stock * product.avg_unit_cost, 2)
-    product.stockout_count = stockouts
+                cantidad_acumulada = 0.0
+                costo_acumulado = 0.0
+    producto.stock_actual = round(max(stock, 0.0), 4)
+    producto.costo_unitario_promedio = round(costo_promedio, 4)
+    producto.costo_total = round(producto.stock_actual * producto.costo_unitario_promedio, 2)
+    producto.contador_quiebres = quiebres
     db.commit()
-    db.refresh(product)
+    db.refresh(producto)
 
-def process_movement(db: Session, movement: Movement, user_name: str = "Admin"):
-    for item in movement.items:
-        product = db.query(Product).filter(Product.id == item.product_id).first()
-        if not product:
-            raise HTTPException(status_code=404, detail=f"Producto {item.product_id} no encontrado")
-        if product.status == "inactivo":
-            raise HTTPException(status_code=400, detail=f"El producto '{product.name}' está inactivo")
-        if movement.movement_type in ["carga_inicial", "entrada"]:
-            if item.quantity <= 0:
+def procesar_movimiento(db: Session, movimiento: Movimiento, nombre_usuario: str = "Admin"):
+    for item in movimiento.detalles:
+        producto = db.query(Producto).filter(Producto.id == item.id_producto).first()
+        if not producto:
+            raise HTTPException(status_code=404, detail=f"Producto {item.id_producto} no encontrado")
+        if producto.estado == "inactivo":
+            raise HTTPException(status_code=400, detail=f"El producto '{producto.nombre}' está inactivo")
+        if movimiento.tipo_movimiento in ["carga_inicial", "entrada"]:
+            if item.cantidad <= 0:
                 raise HTTPException(status_code=400, detail="La cantidad debe ser mayor a 0")
-            if item.total_cost is None or item.total_cost < 0:
-                if item.unit_cost is not None and item.unit_cost >= 0:
-                    item.total_cost = round(item.quantity * item.unit_cost, 4)
+            if item.costo_total is None or item.costo_total < 0:
+                if item.costo_unitario is not None and item.costo_unitario >= 0:
+                    item.costo_total = round(item.cantidad * item.costo_unitario, 4)
                 else:
-                    raise HTTPException(status_code=400, detail="Indique el costo total o unitario")
-            item.unit_cost = round(item.total_cost / item.quantity, 4)
-        elif movement.movement_type == "salida":
-            if item.quantity <= 0:
+                    raise HTTPException(status_code=400, detail="Debe indicar el costo total o unitario")
+            item.costo_unitario = round(item.costo_total / item.cantidad, 4)
+        elif movimiento.tipo_movimiento == "salida":
+            if item.cantidad <= 0:
                 raise HTTPException(status_code=400, detail="La cantidad de salida debe ser mayor a 0")
-            if product.current_stock < item.quantity:
+            if producto.stock_actual < item.cantidad:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Stock insuficiente para '{product.name}'. Disponible: {product.current_stock} {product.unit_of_measure}, Solicitado: {item.quantity}"
+                    detail=f"Stock insuficiente para '{producto.nombre}'. Disponible: {producto.stock_actual} {producto.unidad_medida}, Solicitado: {item.cantidad}"
                 )
-            item.unit_cost = product.avg_unit_cost
-            item.total_cost = round(item.quantity * product.avg_unit_cost, 4)
-    db.add(movement)
+            item.costo_unitario = producto.costo_unitario_promedio
+            item.costo_total = round(item.cantidad * producto.costo_unitario_promedio, 4)
+    db.add(movimiento)
     db.commit()
-    db.refresh(movement)
-    for item in movement.items:
-        recalculate_product_pmp(db, item.product_id)
-    return movement
+    db.refresh(movimiento)
+    for item in movimiento.detalles:
+        recalcular_pmp_producto(db, item.id_producto)
+    return movimiento
 
-def void_movement(db: Session, movement_id: int, cancel_reason: str):
-    movement = db.query(Movement).filter(Movement.id == movement_id).first()
-    if not movement:
+def anular_movimiento(db: Session, id_movimiento: int, motivo_anulacion: str):
+    movimiento = db.query(Movimiento).filter(Movimiento.id == id_movimiento).first()
+    if not movimiento:
         raise HTTPException(status_code=404, detail="Movimiento no encontrado")
-    if movement.status == "anulado":
-        raise HTTPException(status_code=400, detail="El movimiento ya está anulado")
-    movement.status = "anulado"
-    movement.cancel_reason = cancel_reason
+    if movimiento.estado == "anulado":
+        raise HTTPException(status_code=400, detail="El movimiento ya se encuentra anulado")
+    movimiento.estado = "anulado"
+    movimiento.motivo_anulacion = motivo_anulacion
     db.commit()
-    for item in movement.items:
-        recalculate_product_pmp(db, item.product_id)
-    return movement
+    for item in movimiento.detalles:
+        recalcular_pmp_producto(db, item.id_producto)
+    return movimiento

@@ -7,7 +7,7 @@ if hasattr(sys.stdout, "reconfigure"):
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.database import engine, Base, SessionLocal
-from app.models import User, CostCenter, Product, Movement, MovementItem
+from app.models import Usuario, CentroCosto, Producto, Movimiento, DetalleMovimiento
 from app.auth import get_password_hash
 
 def init_database():
@@ -16,28 +16,26 @@ def init_database():
     print("Proyecto: Minera Los Caballos - Control de Inventario")
     print("==================================================")
     
-    # 1. Crear todas las tablas en la Base de Datos
-    print("\n[1/3] Creando tablas relacionales...")
+    print("\n[1/3] Creando tablas relacionales en espanol...")
     Base.metadata.create_all(bind=engine)
-    print("  [OK] Tabla 'users' (Control de Acceso y Roles)")
-    print("  [OK] Tabla 'cost_centers' (Areas y Centros de Costo Minero)")
-    print("  [OK] Tabla 'products' (Catalogo Maestro y Stock PMP)")
-    print("  [OK] Tabla 'movements' (Cabecera de Vales de Entrada/Salida)")
-    print("  [OK] Tabla 'movement_items' (Detalle de Productos por Movimiento)")
+    print("  [OK] Tabla 'usuarios' (Control de Acceso y Roles)")
+    print("  [OK] Tabla 'centros_costo' (Areas y Centros de Costo Minero)")
+    print("  [OK] Tabla 'productos' (Catalogo Maestro y Stock PMP)")
+    print("  [OK] Tabla 'movimientos' (Cabecera de Vales de Entrada/Salida)")
+    print("  [OK] Tabla 'detalle_movimientos' (Detalle de Productos por Movimiento)")
     
     db = SessionLocal()
     try:
-        # 2. Sembrar Usuario Administrador por Defecto
         print("\n[2/3] Verificando usuario administrador...")
-        admin = db.query(User).filter(User.username == "admin").first()
+        admin = db.query(Usuario).filter(Usuario.nombre_usuario == "admin").first()
         if not admin:
-            admin = User(
-                username="admin",
-                full_name="Ing. Carlos Zorrilla",
-                email="carlos.zorrilla@mineraloscaballos.com",
-                hashed_password=get_password_hash("admin123"),
-                role="admin",
-                is_active=True
+            admin = Usuario(
+                nombre_usuario="admin",
+                nombre_completo="Ing. Carlos Zorrilla",
+                correo="carlos.zorrilla@mineraloscaballos.com",
+                contrasena_hash=get_password_hash("admin123"),
+                rol="admin",
+                activo=True
             )
             db.add(admin)
             db.commit()
@@ -45,7 +43,6 @@ def init_database():
         else:
             print("  [OK] Usuario Administrador ya existente.")
         
-        # 3. Sembrar Centros de Costo / Areas Operativas de la Mina
         print("\n[3/3] Registrando Centros de Costo de Minera Los Caballos...")
         cost_centers = [
             ("Planta Cleibert", "Area de procesamiento y trituracion de mineral"),
@@ -59,18 +56,17 @@ def init_database():
         ]
         
         for name, desc in cost_centers:
-            existing = db.query(CostCenter).filter(CostCenter.name == name).first()
+            existing = db.query(CentroCosto).filter(CentroCosto.nombre == name).first()
             if not existing:
-                cc = CostCenter(name=name, description=desc, is_active=True)
+                cc = CentroCosto(nombre=name, descripcion=desc, activo=True)
                 db.add(cc)
         db.commit()
-        print(f"  [OK] {len(cost_centers)} Areas y Centros de Costo sembrados.")
+        print(f"  [OK] {len(cost_centers)} Centros de Costo sembrados.")
         
-        # Resumen final de comprobacion
-        users_count = db.query(User).count()
-        cc_count = db.query(CostCenter).count()
-        products_count = db.query(Product).count()
-        movements_count = db.query(Movement).count()
+        users_count = db.query(Usuario).count()
+        cc_count = db.query(CentroCosto).count()
+        products_count = db.query(Producto).count()
+        movements_count = db.query(Movimiento).count()
         
         print("\n==================================================")
         print("VERIFICACION EXITOSA DE LA BASE DE DATOS:")
@@ -79,7 +75,7 @@ def init_database():
         print(f"  • Productos en Catalogo: {products_count}")
         print(f"  • Movimientos Registrados: {movements_count}")
         print("==================================================")
-        print("La base de datos esta lista y estructurada.")
+        print("La base de datos esta lista y estructurada en espanol.")
         
     finally:
         db.close()
