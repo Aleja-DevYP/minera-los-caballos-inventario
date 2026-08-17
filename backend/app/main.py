@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from .database import engine, Base, SessionLocal
 from .models import Usuario
 from .auth import get_password_hash
-from .routers import auth, products, movements, dashboard
+from .routers import auth, products, movements, dashboard, categories, suppliers
 
 Base.metadata.create_all(bind=engine)
 
@@ -33,7 +33,7 @@ sembrar_admin()
 
 app = FastAPI(
     title="Sistema de Inventario - Minera Los Caballos",
-    description="API REST para control de inventario, costeo PMP y vales de almacén",
+    description="API REST para control de inventario, costeo PMP, proveedores y vales de almacén",
     version="1.0.0"
 )
 
@@ -46,6 +46,8 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(categories.router)
+app.include_router(suppliers.router)
 app.include_router(products.router)
 app.include_router(movements.router)
 app.include_router(dashboard.router)

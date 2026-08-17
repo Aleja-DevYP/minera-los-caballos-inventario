@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from ..database import get_db
-from ..models import Producto, Movimiento, DetalleMovimiento
+from ..models import Producto, Movimiento, DetalleMovimiento, Categoria, Proveedor
 from ..schemas import EstadisticasDashboard
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
@@ -13,6 +13,8 @@ def obtener_estadisticas(db: Session = Depends(get_db)):
     total_prod = db.query(Producto).count()
     prod_activos = db.query(Producto).filter(Producto.estado == "activo").count()
     prod_con_stock = db.query(Producto).filter(Producto.stock_actual > 0, Producto.estado == "activo").count()
+    total_cat = db.query(Categoria).filter(Categoria.activo == True).count()
+    total_prov = db.query(Proveedor).filter(Proveedor.activo == True).count()
     total_val = db.query(func.sum(Producto.costo_total)).filter(Producto.estado == "activo").scalar() or 0.0
     stock_bajo = db.query(Producto).filter(
         Producto.stock_actual <= Producto.stock_minimo,
@@ -37,6 +39,8 @@ def obtener_estadisticas(db: Session = Depends(get_db)):
         total_productos=total_prod,
         productos_activos=prod_activos,
         productos_con_stock=prod_con_stock,
+        total_categorias=total_cat,
+        total_proveedores=total_prov,
         valor_total_inventario_usd=round(total_val, 2),
         alertas_stock_minimo=stock_bajo,
         total_quiebres_stock=int(quiebres),

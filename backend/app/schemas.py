@@ -27,9 +27,61 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     nombre_usuario: Optional[str] = None
 
+# Esquemas de Categoria
+class CategoriaBase(BaseModel):
+    nombre: str
+    descripcion: Optional[str] = None
+    activo: bool = True
+
+class CategoriaCreate(CategoriaBase):
+    pass
+
+class CategoriaUpdate(BaseModel):
+    nombre: Optional[str] = None
+    descripcion: Optional[str] = None
+    activo: Optional[bool] = None
+
+class CategoriaResponse(CategoriaBase):
+    id: int
+    fecha_creacion: datetime
+    total_productos: Optional[int] = 0
+    class Config:
+        from_attributes = True
+
+# Esquemas de Proveedor
+class ProveedorBase(BaseModel):
+    razon_social: str
+    documento_fiscal: Optional[str] = None
+    nombre_comercial: Optional[str] = None
+    telefono: Optional[str] = None
+    correo: Optional[str] = None
+    direccion: Optional[str] = None
+    persona_contacto: Optional[str] = None
+    activo: bool = True
+
+class ProveedorCreate(ProveedorBase):
+    pass
+
+class ProveedorUpdate(BaseModel):
+    razon_social: Optional[str] = None
+    documento_fiscal: Optional[str] = None
+    nombre_comercial: Optional[str] = None
+    telefono: Optional[str] = None
+    correo: Optional[str] = None
+    direccion: Optional[str] = None
+    persona_contacto: Optional[str] = None
+    activo: Optional[bool] = None
+
+class ProveedorResponse(ProveedorBase):
+    id: int
+    fecha_creacion: datetime
+    class Config:
+        from_attributes = True
+
 # Esquemas de Producto
 class ProductoBase(BaseModel):
     nombre: str
+    id_categoria: Optional[int] = None
     categoria: Optional[str] = None
     unidad_medida: str
     stock_minimo: float = 0.0
@@ -39,6 +91,7 @@ class ProductoCreate(ProductoBase):
 
 class ProductoUpdate(BaseModel):
     nombre: Optional[str] = None
+    id_categoria: Optional[int] = None
     categoria: Optional[str] = None
     unidad_medida: Optional[str] = None
     stock_minimo: Optional[float] = None
@@ -51,6 +104,7 @@ class ProductoResponse(ProductoBase):
     costo_total: float
     estado: str
     contador_quiebres: int
+    nombre_categoria: Optional[str] = None
     fecha_creacion: datetime
     fecha_actualizacion: datetime
     class Config:
@@ -79,6 +133,8 @@ class DetalleMovimientoResponse(BaseModel):
 # Esquemas de Movimiento
 class MovimientoCreate(BaseModel):
     tipo_movimiento: str # entrada / salida / carga_inicial
+    id_proveedor: Optional[int] = None
+    numero_factura: Optional[str] = None
     centro_costo: Optional[str] = None
     notas: Optional[str] = None
     detalles: List[DetalleMovimientoCreate]
@@ -90,6 +146,9 @@ class MovimientoResponse(BaseModel):
     id: int
     numero_movimiento: Optional[int] = None
     tipo_movimiento: str
+    id_proveedor: Optional[int] = None
+    nombre_proveedor: Optional[str] = None
+    numero_factura: Optional[str] = None
     centro_costo: Optional[str] = None
     registrado_por: Optional[str] = None
     estado: str
@@ -105,6 +164,8 @@ class EstadisticasDashboard(BaseModel):
     total_productos: int
     productos_activos: int
     productos_con_stock: int
+    total_categorias: int
+    total_proveedores: int
     valor_total_inventario_usd: float
     alertas_stock_minimo: int
     total_quiebres_stock: int

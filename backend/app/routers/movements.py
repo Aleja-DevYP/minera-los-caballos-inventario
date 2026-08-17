@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from ..database import get_db
-from ..models import Movimiento, DetalleMovimiento, Usuario, CentroCosto
+from ..models import Movimiento, DetalleMovimiento, Usuario, CentroCosto, Proveedor
 from ..schemas import MovimientoCreate, MovimientoResponse, MovimientoAnular
 from ..services.inventory import procesar_movimiento, anular_movimiento
 from ..auth import get_current_user, require_role
@@ -16,6 +16,7 @@ def listar_movimientos(
     tipo_movimiento: Optional[str] = None,
     estado: Optional[str] = None,
     id_producto: Optional[int] = None,
+    id_proveedor: Optional[int] = None,
     centro_costo: Optional[str] = None,
     limite: int = Query(100, le=500),
     db: Session = Depends(get_db)
@@ -25,12 +26,16 @@ def listar_movimientos(
         query = query.filter(Movimiento.tipo_movimiento == tipo_movimiento)
     if estado:
         query = query.filter(Movimiento.estado == estado)
+    if id_proveedor:
+        query = query.filter(Movimiento.id_proveedor == id_proveedor)
     if centro_costo:
         query = query.filter(Movimiento.centro_costo == centro_costo)
     if id_producto:
         query = query.join(DetalleMovimiento).filter(DetalleMovimiento.id_producto == id_producto)
     movimientos = query.order_by(Movimiento.fecha_registro.desc(), Movimiento.id.desc()).limit(limite).all()
     for m in movimientos:
+        if m.proveedor_rel:
+            m.nombre_proveedor = m.proveedor_rel.razon_social
         for item in m.detalles:
             if item.producto:
                 item.nombre_producto = item.producto.nombre
@@ -47,6 +52,8 @@ def obtener_movimiento(id_movimiento: int, db: Session = Depends(get_db)):
     m = db.query(Movimiento).filter(Movimiento.id == id_movimiento).first()
     if not m:
         raise HTTPException(status_code=404, detail="Movimiento no encontrado")
+    if m.proveedor_rel:
+        m.nombre_proveedor = m.proveedor_rel.razon_social
     for item in m.detalles:
         if item.producto:
             item.nombre_producto = item.producto.nombre
@@ -65,6 +72,8 @@ def registrar_movimiento(
     nuevo_mov = Movimiento(
         numero_movimiento=max_num + 1,
         tipo_movimiento=movimiento_in.tipo_movimiento,
+        id_proveedor=movimiento_in.id_proveedor,
+        numero_factura=movimiento_in.numero_factura,
         centro_costo=movimiento_in.centro_costo,
         registrado_por=usuario_actual.nombre_completo or usuario_actual.nombre_usuario,
         notas=movimiento_in.notas,
@@ -81,6 +90,8 @@ def registrar_movimiento(
         )
         nuevo_mov.detalles.append(item)
     procesado = procesar_movimiento(db, nuevo_mov, nombre_usuario=usuario_actual.nombre_usuario)
+    if procesado.proveedor_rel:
+        procesado.nombre_proveedor = procesado.proveedor_rel.razon_social
     for item in procesado.detalles:
         if item.producto:
             item.nombre_producto = item.producto.nombre
@@ -97,6 +108,8 @@ def anular_movimiento_endpoint(
     if not anular_in.motivo_anulacion or len(anular_in.motivo_anulacion.strip()) < 3:
         raise HTTPException(status_code=400, detail="Debe indicar el motivo de anulación")
     m = anular_movimiento(db, id_movimiento, motivo_anulacion=anular_in.motivo_anulacion.strip())
+    if m.proveedor_rel:
+        m.nombre_proveedor = m.proveedor_rel.razon_social
     for item in m.detalles:
         if item.producto:
             item.nombre_producto = item.producto.nombre
