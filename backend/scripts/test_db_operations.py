@@ -13,19 +13,15 @@ from app.services.inventory import procesar_movimiento, anular_movimiento, recal
 
 def test_database_workflow():
     print("==================================================")
-    print("PRUEBA UNITARIA: PROVEEDORES, CATEGORIAS Y PMP")
+    print("PRUEBA UNITARIA: NOTAS DE ENTREGA Y PMP")
     print("==================================================")
     
     db = SessionLocal()
     try:
-        # 1. Obtener o crear Categoría y Proveedor
         cat = db.query(Categoria).filter(Categoria.nombre == "INSUMOS PRODUCTIVOS").first()
         prov = db.query(Proveedor).filter(Proveedor.nombre_comercial == "QUIMISUR").first()
         
-        print(f"\n1. Categoría asignada: {cat.nombre} (ID: {cat.id})") if cat else None
-        print(f"   Proveedor asignado: {prov.razon_social} (RIF: {prov.documento_fiscal})") if prov else None
-        
-        # 2. Crear Producto con ID_CATEGORIA
+        # 1. Crear Producto
         test_prod = db.query(Producto).filter(Producto.id == 999).first()
         if test_prod:
             db.query(DetalleMovimiento).filter(DetalleMovimiento.id_producto == 999).delete()
@@ -34,11 +30,11 @@ def test_database_workflow():
         
         test_prod = Producto(
             id=999,
-            nombre="CIANURO DE SODIO (PRUEBA)",
+            nombre="CAL HIDRATADA (PRUEBA)",
             id_categoria=cat.id if cat else None,
             categoria="INSUMOS PRODUCTIVOS",
             unidad_medida="KILOGRAMOS",
-            stock_minimo=500.0,
+            stock_minimo=1000.0,
             stock_actual=0.0,
             costo_unitario_promedio=0.0,
             costo_total=0.0,
@@ -47,44 +43,50 @@ def test_database_workflow():
         db.add(test_prod)
         db.commit()
         db.refresh(test_prod)
-        print(f"\n2. [OK] Producto creado y vinculado a categoría: {test_prod.nombre}")
+        print(f"\n1. [OK] Producto creado: {test_prod.nombre}")
         
-        # 3. Registrar Entrada vinculada al Proveedor y con N° de Factura
-        print("\n3. Registrando Compra al Proveedor QUIMISUR con Factura F-00892...")
+        # 2. Registrar Entrada con NOTA DE ENTREGA DE PROVEEDOR
+        print("\n2. Registrando Entrada con NOTA DE ENTREGA (NE-000178)...")
         mov_entrada = Movimiento(
             tipo_movimiento="entrada",
+            tipo_documento="nota_entrega",
+            numero_documento="NE-000178",
+            archivo_anexo="nota_entrega_000178_sellos.pdf",
             id_proveedor=prov.id if prov else None,
-            numero_factura="FAC-00892",
-            centro_costo="Almacen General",
+            centro_costo="Almacen Central",
+            receptor_solicitante="Almacenero Turno B",
             registrado_por="Ing. Carlos Zorrilla",
-            notas="Compra directa de reactivo de lixiviación"
+            notas="Recepción de sacos de cal hidratada según Nota de Entrega #000178"
         )
         item1 = DetalleMovimiento(
             id_producto=999,
-            cantidad=1000.0,
-            costo_total=3500.0,
-            costo_unitario=3.50
+            cantidad=2000.0,
+            costo_total=620.0,
+            costo_unitario=0.31
         )
         mov_entrada.detalles.append(item1)
         procesar_movimiento(db, mov_entrada)
         
         db.refresh(test_prod)
-        print(f"  [OK] Compra procesada: Factura {mov_entrada.numero_factura} de {mov_entrada.proveedor_rel.razon_social if mov_entrada.proveedor_rel else 'Proveedor'}")
+        print(f"  [OK] Documento anexado: {mov_entrada.tipo_documento.upper()} N° {mov_entrada.numero_documento}")
+        print(f"  [OK] Archivo adjunto registrado: '{mov_entrada.archivo_anexo}'")
         print(f"  [OK] Stock Disponible: {test_prod.stock_actual} {test_prod.unidad_medida}")
-        print(f"  [OK] Costo PMP: ${test_prod.costo_unitario_promedio:.2f} USD") 
-        print(f"  [OK] Valor Total: ${test_prod.costo_total:.2f} USD")
+        print(f"  [OK] Costo PMP: ${test_prod.costo_unitario_promedio:.2f} USD")
         
-        # 4. Despacho a Planta Cleibert
-        print("\n4. Registrando Despacho a Planta Cleibert (300 KG)...")
+        # 3. Registrar Salida con VALE / GUÍA DE DESPACHO A PLANTA
+        print("\n3. Registrando Despacho con VALE DE SALIDA (VALE-2026-084)...")
         mov_salida = Movimiento(
             tipo_movimiento="salida",
-            centro_costo="Planta Cleibert",
-            registrado_por="Almacenero Turno A",
-            notas="Vale #102 de consumo"
+            tipo_documento="vale_interno",
+            numero_documento="VALE-2026-084",
+            centro_costo="Planta Supervisor Sosa",
+            receptor_solicitante="Supervisor Sosa",
+            registrado_por="Almacenero Turno B",
+            notas="Entrega para neutralización en planta"
         )
         item_salida = DetalleMovimiento(
             id_producto=999,
-            cantidad=300.0,
+            cantidad=500.0,
             costo_total=0.0,
             costo_unitario=0.0
         )
@@ -92,8 +94,10 @@ def test_database_workflow():
         procesar_movimiento(db, mov_salida)
         
         db.refresh(test_prod)
-        print(f"  [OK] Stock remanente: {test_prod.stock_actual} KG")
-        print(f"  [OK] Costo del Vale despachado: ${item_salida.costo_total:.2f} USD")
+        print(f"  [OK] Despacho emitido con documento: {mov_salida.numero_documento}")
+        print(f"  [OK] Recibido / Solicitado por: {mov_salida.receptor_solicitante}")
+        print(f"  [OK] Stock remanente en almacén: {test_prod.stock_actual} {test_prod.unidad_medida}")
+        print(f"  [OK] Costo del despacho: ${item_salida.costo_total:.2f} USD")
         
         # Limpiar datos de prueba
         db.delete(item_salida)
@@ -104,7 +108,7 @@ def test_database_workflow():
         db.commit()
         print("\n[OK] Datos de prueba limpiados correctamente.")
         print("\n==================================================")
-        print("TODAS LAS PRUEBAS CON PROVEEDORES Y CATEGORIAS PASARON AL 100%")
+        print("PRUEBAS DE NOTAS DE ENTREGA Y VALES COMPLETADAS AL 100%")
         print("==================================================")
         
     finally:

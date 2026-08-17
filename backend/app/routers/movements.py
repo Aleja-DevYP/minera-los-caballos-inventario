@@ -2,7 +2,7 @@ from typing import List, Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from ..database import get_db
 from ..models import Movimiento, DetalleMovimiento, Usuario, CentroCosto, Proveedor
 from ..schemas import MovimientoCreate, MovimientoResponse, MovimientoAnular
@@ -14,24 +14,40 @@ router = APIRouter(prefix="/api/movements", tags=["Movimientos y Vales de Almac√
 @router.get("", response_model=List[MovimientoResponse])
 def listar_movimientos(
     tipo_movimiento: Optional[str] = None,
+    tipo_documento: Optional[str] = None,
+    numero_documento: Optional[str] = None,
     estado: Optional[str] = None,
     id_producto: Optional[int] = None,
     id_proveedor: Optional[int] = None,
     centro_costo: Optional[str] = None,
+    buscar: Optional[str] = None,
     limite: int = Query(100, le=500),
     db: Session = Depends(get_db)
 ):
     query = db.query(Movimiento)
     if tipo_movimiento:
         query = query.filter(Movimiento.tipo_movimiento == tipo_movimiento)
+    if tipo_documento:
+        query = query.filter(Movimiento.tipo_documento == tipo_documento)
+    if numero_documento:
+        query = query.filter(Movimiento.numero_documento.ilike(f"%{numero_documento}%"))
     if estado:
         query = query.filter(Movimiento.estado == estado)
     if id_proveedor:
         query = query.filter(Movimiento.id_proveedor == id_proveedor)
     if centro_costo:
         query = query.filter(Movimiento.centro_costo == centro_costo)
+    if buscar:
+        s = f"%{buscar}%"
+        query = query.filter(or_(
+            Movimiento.numero_documento.ilike(s),
+            Movimiento.receptor_solicitante.ilike(s),
+            Movimiento.notas.ilike(s),
+            Movimiento.centro_costo.ilike(s)
+        ))
     if id_producto:
         query = query.join(DetalleMovimiento).filter(DetalleMovimiento.id_producto == id_producto)
+    
     movimientos = query.order_by(Movimiento.fecha_registro.desc(), Movimiento.id.desc()).limit(limite).all()
     for m in movimientos:
         if m.proveedor_rel:
@@ -67,14 +83,17 @@ def registrar_movimiento(
     usuario_actual: Usuario = Depends(get_current_user)
 ):
     if not movimiento_in.detalles:
-        raise HTTPException(status_code=400, detail="Debe incluir al menos un producto en el vale")
+        raise HTTPException(status_code=400, detail="Debe incluir al menos un producto en la nota de entrega / vale")
     max_num = db.query(func.max(Movimiento.numero_movimiento)).scalar() or 0
     nuevo_mov = Movimiento(
         numero_movimiento=max_num + 1,
         tipo_movimiento=movimiento_in.tipo_movimiento,
+        tipo_documento=movimiento_in.tipo_documento or "nota_entrega",
+        numero_documento=movimiento_in.numero_documento.strip().upper() if movimiento_in.numero_documento else None,
+        archivo_anexo=movimiento_in.archivo_anexo,
         id_proveedor=movimiento_in.id_proveedor,
-        numero_factura=movimiento_in.numero_factura,
         centro_costo=movimiento_in.centro_costo,
+        receptor_solicitante=movimiento_in.receptor_solicitante.strip().upper() if movimiento_in.receptor_solicitante else None,
         registrado_por=usuario_actual.nombre_completo or usuario_actual.nombre_usuario,
         notas=movimiento_in.notas,
         estado="activo",
