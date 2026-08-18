@@ -1111,3 +1111,125 @@ function showToast(msg, type = 'info') {
         setTimeout(() => toast.remove(), 300);
     }, 4000);
 }
+
+// -------------------------------------------------------------
+// IMPRESIÓN DIRECTA MULTI-PÁGINA (GARANTÍA TAMAÑO CARTA COMPLETO)
+// -------------------------------------------------------------
+function executeDirectPrint() {
+    const reportContent = document.getElementById('printable-report').innerHTML;
+    const printWin = window.open('', '_blank', 'width=950,height=800');
+    if (!printWin) {
+        window.print();
+        return;
+    }
+
+    printWin.document.open();
+    printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+            <meta charset="UTF-8">
+            <title>Reporte Oficial - MINERA LOS CABALLOS, C.A.</title>
+            <style>
+                @page {
+                    size: letter portrait;
+                    margin: 12mm 10mm 15mm 10mm;
+                }
+                * {
+                    box-sizing: border-box;
+                }
+                html, body {
+                    background: #FFF;
+                    color: #000;
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+                    font-size: 8.5pt;
+                    margin: 0;
+                    padding: 8px;
+                }
+                .flex { display: flex; }
+                .items-center { align-items: center; }
+                .justify-between { justify-content: space-between; }
+                .text-center { text-align: center; }
+                .text-right { text-align: right; }
+                .text-left { text-align: left; }
+                .font-bold { font-weight: bold; }
+                .font-black { font-weight: 900; }
+                .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+                .uppercase { text-transform: uppercase; }
+                
+                .text-red-700 { color: #b91c1c; }
+                .text-green-900 { color: #14532d; }
+                .text-green-800 { color: #166534; }
+                .text-amber-900 { color: #78350f; }
+                .text-slate-600 { color: #475569; }
+                .text-slate-700 { color: #334155; }
+                .text-slate-500 { color: #64748b; }
+
+                .border-b-2 { border-bottom: 2px solid #000; }
+                .border-t-2 { border-top: 2px solid #000; }
+                .border-t { border-top: 1px solid #000; }
+                .border-b { border-bottom: 1px solid #000; }
+                .border-2 { border: 2px solid #000; }
+                .border { border: 1px solid #000; }
+                .border-dotted { border-style: dotted; }
+
+                .grid { display: flex; gap: 10px; }
+                .grid-cols-3 > div { flex: 1; }
+                .hidden { display: none !important; }
+                .space-y-6 > * + * { margin-top: 1.5rem; }
+                .space-y-4 > * + * { margin-top: 1rem; }
+                .space-y-1 > * + * { margin-top: 0.25rem; }
+                .space-y-0\\.5 > * + * { margin-top: 0.125rem; }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    page-break-inside: auto;
+                    margin-top: 8px;
+                }
+                thead {
+                    display: table-header-group;
+                }
+                tbody {
+                    display: table-row-group;
+                }
+                tfoot {
+                    display: table-footer-group;
+                }
+                tr {
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                }
+                th, td {
+                    border: 1px solid #000;
+                    padding: 3.5px 4px;
+                }
+                th {
+                    background-color: #f1f5f9;
+                    font-weight: bold;
+                    font-size: 8.5pt;
+                }
+                td {
+                    font-size: 8pt;
+                }
+                .report-signatures {
+                    margin-top: 20px;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                }
+            </style>
+        </head>
+        <body>
+            ${reportContent}
+            <script>
+                window.onload = function() {
+                    setTimeout(function() {
+                        window.print();
+                    }, 250);
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+    printWin.document.close();
+}
