@@ -1,0 +1,55 @@
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #0A0F1D;
+}
+::-webkit-scrollbar-thumb {
+    background: #1E293B;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #334155;
+}
+
+/* Nav Item Active State */
+.nav-item.active {
+    background-color: rgba(245, 158, 11, 0.12);
+    color: #FBBF24;
+    border-left: 3px solid #F59E0B;
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+section:not(.hidden) {
+    animation: fadeIn 0.2s ease-out forwards;
+}
+
+/* Table Hover */
+tbody tr:hover {
+    background-color: rgba(30, 41, 59, 0.4);
+}
+
+/* Print Voucher Styling */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #printable-voucher, #printable-voucher * {
+        visibility: visible;
+    }
+    #printable-voucher {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        color: #000;
+        background: #FFF;
+    }
+}
