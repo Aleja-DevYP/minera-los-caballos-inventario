@@ -46,20 +46,21 @@ select option {
     color: #F1F5F9;
 }
 
-/* Print Voucher Styling */
+/* Print Report Styling */
 @media print {
     body * {
-        visibility: hidden;
+        visibility: hidden !important;
     }
-    #printable-voucher, #printable-voucher * {
-        visibility: visible;
+    #printable-report, #printable-report * {
+        visibility: visible !important;
     }
-    #printable-voucher {
+    #printable-report {
         position: absolute;
         left: 0;
         top: 0;
         width: 100%;
-        color: #000;
-        background: #FFF;
+        color: #000 !important;
+        background: #FFF !important;
+        padding: 0 !important;
     }
 }

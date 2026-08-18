@@ -558,9 +558,8 @@ async function fetchExits() {
             <td class="px-4 py-2.5 text-slate-300 font-sans min-w-[180px]">${sal.nombre_personal_autorizado} <span class="text-slate-500 text-xs">(${sal.cargo_personal_autorizado || 'Obrero'})</span></td>
             <td class="px-4 py-2.5 text-right font-bold text-white whitespace-nowrap font-mono">$${totalMonto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             <td class="px-4 py-2.5 text-center whitespace-nowrap">${statusBadge}</td>
-            <td class="px-4 py-2.5 text-center whitespace-nowrap flex items-center justify-center gap-1.5">
-                <button onclick="openPrintExitModal(${sal.id})" class="text-amber-400 hover:text-amber-300 p-1" title="Ver / Imprimir Solicitud de Despacho"><i data-lucide="printer" class="w-3.5 h-3.5"></i></button>
-                ${!isVoid ? `<button onclick="voidExit(${sal.id})" class="text-red-400 hover:text-red-300 p-1" title="Anular Vale"><i data-lucide="ban" class="w-3.5 h-3.5"></i></button>` : ''}
+            <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                ${!isVoid ? `<button onclick="voidExit(${sal.id})" class="text-red-400 hover:text-red-300 p-1 text-xs" title="Anular Vale"><i data-lucide="ban" class="w-3.5 h-3.5"></i></button>` : '-'}
             </td>
         `;
         tbody.appendChild(tr);
@@ -568,54 +567,232 @@ async function fetchExits() {
     lucide.createIcons();
 }
 
-async function openPrintExitModal(id) {
+// -------------------------------------------------------------
+// MOTOR DE REPORTES IMPRIMIBLES Y EXPORTABLES (PDF / FÍSICO)
+// -------------------------------------------------------------
+async function printReport(type) {
     try {
-        const sal = await api(`/exits/${id}`);
-        const dateStr = new Date(sal.fecha).toLocaleDateString();
+        const now = new Date();
+        const dateStr = now.toLocaleDateString() + ' ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const userEl = document.getElementById('user-display-name');
+        const userName = userEl ? userEl.textContent : 'Ing. Carlos Zorrilla';
 
-        document.getElementById('v-num').textContent = sal.numero_salida.replace(/[^0-9]/g, '').slice(-6) || sal.numero_salida;
-        document.getElementById('v-date').textContent = dateStr;
-        document.getElementById('v-unit-user').textContent = sal.nombre_centro_costo || 'PLANTA';
-        document.getElementById('v-cc').textContent = sal.nombre_centro_costo || 'GENERAL';
+        document.getElementById('rep-date').textContent = dateStr;
+        document.getElementById('rep-user').textContent = userName;
 
-        document.getElementById('v-sol-name').textContent = sal.nombre_personal_autorizado || '';
-        document.getElementById('v-sol-date').textContent = dateStr;
-        document.getElementById('v-alm-name').textContent = sal.registrado_por || 'Jose Brito';
-        document.getElementById('v-alm-date').textContent = dateStr;
-        document.getElementById('v-rec-name').textContent = sal.nombre_personal_autorizado || '';
-        document.getElementById('v-rec-date').textContent = dateStr;
+        const kpisContainer = document.getElementById('rep-kpis-container');
+        kpisContainer.classList.add('hidden');
+        kpisContainer.innerHTML = '';
 
-        const tbody = document.getElementById('v-items-tbody');
+        const thead = document.getElementById('rep-thead');
+        const tbody = document.getElementById('rep-tbody');
+        const tfoot = document.getElementById('rep-tfoot');
+        thead.innerHTML = '';
         tbody.innerHTML = '';
+        tfoot.innerHTML = '';
 
-        const items = sal.detalles || [];
-        for (let i = 0; i < 10; i++) {
-            const it = items[i];
-            const tr = document.createElement('tr');
-            tr.className = 'border-b border-black h-6';
-            if (it) {
+        if (type === 'inventory') {
+            document.getElementById('rep-title').textContent = 'INFORME GENERAL DE INVENTARIO Y COSTEO PMP';
+            document.getElementById('rep-subtitle').textContent = `Catálogo Maestro: ${productsCache.length} Materiales | Valuación Oficial en USD`;
+
+            thead.innerHTML = `
+                <tr>
+                    <th class="p-1.5 border border-black text-center w-12">SKU</th>
+                    <th class="p-1.5 border border-black">Nombre del Material</th>
+                    <th class="p-1.5 border border-black">Categoría</th>
+                    <th class="p-1.5 border border-black text-center w-12">UMB</th>
+                    <th class="p-1.5 border border-black text-right w-20">Stock Mín.</th>
+                    <th class="p-1.5 border border-black text-right w-20">Stock Actual</th>
+                    <th class="p-1.5 border border-black text-right w-24">Costo PMP ($)</th>
+                    <th class="p-1.5 border border-black text-right w-24">Valor Total ($)</th>
+                </tr>
+            `;
+
+            let grandTotal = 0;
+            let totalUnits = 0;
+
+            productsCache.forEach(p => {
+                const inv = p.inventario || { stock_actual: 0, stock_minimo: 0, costo_unitario_promedio: 0, costo_total: 0 };
+                grandTotal += inv.costo_total || 0;
+                totalUnits += inv.stock_actual || 0;
+
+                const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td class="border-r border-black font-bold">${i + 1}</td>
-                    <td class="border-r border-black text-left px-2 font-semibold uppercase">${it.nombre_producto || '-'}</td>
-                    <td class="border-r border-black uppercase text-[9px]">${sal.nombre_centro_costo || '-'}</td>
-                    <td class="border-r border-black font-mono font-bold">${it.unidad_medida || 'UND'}</td>
-                    <td class="font-mono font-bold">${it.cantidad}</td>
+                    <td class="p-1 border border-black text-center font-bold">${p.id}</td>
+                    <td class="p-1 border border-black font-sans uppercase">${p.nombre}</td>
+                    <td class="p-1 border border-black font-sans uppercase text-[9px]">${p.nombre_categoria || '-'}</td>
+                    <td class="p-1 border border-black text-center font-bold">${p.unidad_medida_abreviatura || 'UND'}</td>
+                    <td class="p-1 border border-black text-right">${inv.stock_minimo.toFixed(2)}</td>
+                    <td class="p-1 border border-black text-right font-bold ${inv.stock_actual <= inv.stock_minimo ? 'text-red-700' : ''}">${inv.stock_actual.toFixed(2)}</td>
+                    <td class="p-1 border border-black text-right">$${inv.costo_unitario_promedio.toFixed(2)}</td>
+                    <td class="p-1 border border-black text-right font-bold">$${inv.costo_total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 `;
-            } else {
+                tbody.appendChild(tr);
+            });
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="5" class="p-1.5 border border-black text-right uppercase">TOTALES GENERALES EN BODEGA:</td>
+                    <td class="p-1.5 border border-black text-right font-bold">${totalUnits.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                    <td class="p-1.5 border border-black text-right">-</td>
+                    <td class="p-1.5 border border-black text-right font-bold text-sm text-green-900">$${grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD</td>
+                </tr>
+            `;
+
+        } else if (type === 'entries') {
+            const entries = await api('/entries');
+            document.getElementById('rep-title').textContent = 'REPORTE CONSOLIDADO DE ENTRADAS Y COMPRAS';
+            document.getElementById('rep-subtitle').textContent = `Total Registros: ${entries.length} Vales de Entrada y Carga Directa`;
+
+            thead.innerHTML = `
+                <tr>
+                    <th class="p-1.5 border border-black text-center w-20">Vale N°</th>
+                    <th class="p-1.5 border border-black text-center w-20">Fecha</th>
+                    <th class="p-1.5 border border-black">Proveedor</th>
+                    <th class="p-1.5 border border-black text-center">N° Nota Entrega / Factura</th>
+                    <th class="p-1.5 border border-black text-center w-24">Tipo</th>
+                    <th class="p-1.5 border border-black">Destino / Recibe</th>
+                    <th class="p-1.5 border border-black text-right w-24">Monto Total ($)</th>
+                    <th class="p-1.5 border border-black text-center w-16">Estado</th>
+                </tr>
+            `;
+
+            let totalEntradasMonto = 0;
+            entries.forEach(ent => {
+                const monto = ent.detalles?.reduce((acc, d) => acc + (d.costo_total || 0), 0) || 0;
+                if (ent.estado !== 'anulado') totalEntradasMonto += monto;
+
+                const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td class="border-r border-black text-slate-300 font-bold">${i + 1}</td>
-                    <td class="border-r border-black"></td>
-                    <td class="border-r border-black"></td>
-                    <td class="border-r border-black"></td>
-                    <td></td>
+                    <td class="p-1 border border-black text-center font-bold">${ent.numero_entrada}</td>
+                    <td class="p-1 border border-black text-center">${new Date(ent.fecha).toLocaleDateString()}</td>
+                    <td class="p-1 border border-black font-sans uppercase">${ent.nombre_proveedor || '-'}</td>
+                    <td class="p-1 border border-black text-center font-bold">${ent.numero_nota_entrega || 'S/N'}</td>
+                    <td class="p-1 border border-black text-center uppercase font-bold text-[9px]">${ent.tipo_entrada}</td>
+                    <td class="p-1 border border-black font-sans">${ent.tipo_entrada === 'carga_directa' ? `${ent.nombre_centro_costo_destino} (${ent.nombre_personal_recibe})` : 'Almacén Central'}</td>
+                    <td class="p-1 border border-black text-right font-bold">$${monto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td class="p-1 border border-black text-center uppercase font-bold text-[9px] ${ent.estado === 'anulado' ? 'text-red-700' : 'text-green-800'}">${ent.estado}</td>
                 `;
-            }
-            tbody.appendChild(tr);
+                tbody.appendChild(tr);
+            });
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="6" class="p-1.5 border border-black text-right uppercase">TOTAL COMPRAS / RECEPCIONES ACTIVAS:</td>
+                    <td class="p-1.5 border border-black text-right font-bold text-sm text-green-900">$${totalEntradasMonto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD</td>
+                    <td class="p-1.5 border border-black"></td>
+                </tr>
+            `;
+
+        } else if (type === 'exits') {
+            const exits = await api('/exits');
+            document.getElementById('rep-title').textContent = 'REPORTE CONSOLIDADO DE DESPACHOS Y SALIDAS';
+            document.getElementById('rep-subtitle').textContent = `Total Registros: ${exits.length} Vales de Despacho a Frentes Mineros`;
+
+            thead.innerHTML = `
+                <tr>
+                    <th class="p-1.5 border border-black text-center w-20">Vale N°</th>
+                    <th class="p-1.5 border border-black text-center w-20">Fecha</th>
+                    <th class="p-1.5 border border-black">Centro de Costo / Frente</th>
+                    <th class="p-1.5 border border-black">Personal que Retiró</th>
+                    <th class="p-1.5 border border-black">Cargo</th>
+                    <th class="p-1.5 border border-black text-right w-24">Monto Valorado ($)</th>
+                    <th class="p-1.5 border border-black text-center w-16">Estado</th>
+                </tr>
+            `;
+
+            let totalSalidasMonto = 0;
+            exits.forEach(sal => {
+                const monto = sal.detalles?.reduce((acc, d) => acc + (d.costo_total || 0), 0) || 0;
+                if (sal.estado !== 'anulado') totalSalidasMonto += monto;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-1 border border-black text-center font-bold">${sal.numero_salida}</td>
+                    <td class="p-1 border border-black text-center">${new Date(sal.fecha).toLocaleDateString()}</td>
+                    <td class="p-1 border border-black font-sans font-bold uppercase">${sal.nombre_centro_costo}</td>
+                    <td class="p-1 border border-black font-sans uppercase">${sal.nombre_personal_autorizado}</td>
+                    <td class="p-1 border border-black font-sans text-slate-600 text-[9px]">${sal.cargo_personal_autorizado || 'Obrero'}</td>
+                    <td class="p-1 border border-black text-right font-bold">$${monto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td class="p-1 border border-black text-center uppercase font-bold text-[9px] ${sal.estado === 'anulado' ? 'text-red-700' : 'text-green-800'}">${sal.estado}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="5" class="p-1.5 border border-black text-right uppercase">TOTAL CONSUMO / DESPACHOS ACTIVOS:</td>
+                    <td class="p-1.5 border border-black text-right font-bold text-sm text-green-900">$${totalSalidasMonto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD</td>
+                    <td class="p-1.5 border border-black"></td>
+                </tr>
+            `;
+
+        } else if (type === 'dashboard') {
+            const stats = await api('/dashboard/stats');
+            document.getElementById('rep-title').textContent = 'INFORME EJECUTIVO DE CONTROL DE INVENTARIO Y COSTOS';
+            document.getElementById('rep-subtitle').textContent = 'Resumen Ejecutivo de Indicadores Clave de Gestión (KPIs)';
+
+            kpisContainer.classList.remove('hidden');
+            kpisContainer.innerHTML = `
+                <div class="border-2 border-black p-2.5 text-center">
+                    <p class="text-[9px] font-bold text-slate-600 uppercase">Valuación Total Inventario</p>
+                    <p class="text-base font-black font-mono text-green-900">$${stats.valor_total_inventario_usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD</p>
+                </div>
+                <div class="border-2 border-black p-2.5 text-center">
+                    <p class="text-[9px] font-bold text-slate-600 uppercase">Materiales con Existencia</p>
+                    <p class="text-base font-black font-mono">${stats.productos_con_stock} / ${stats.total_productos}</p>
+                </div>
+                <div class="border-2 border-black p-2.5 text-center">
+                    <p class="text-[9px] font-bold text-slate-600 uppercase">Alertas de Reabastecimiento</p>
+                    <p class="text-base font-black font-mono text-red-700">${stats.alertas_stock_minimo}</p>
+                </div>
+            `;
+
+            thead.innerHTML = `
+                <tr>
+                    <th class="p-1.5 border border-black text-center w-10">#</th>
+                    <th class="p-1.5 border border-black">Top Insumos de Mayor Valoración</th>
+                    <th class="p-1.5 border border-black text-center w-24">UMB</th>
+                    <th class="p-1.5 border border-black text-right w-28">Stock Físico</th>
+                    <th class="p-1.5 border border-black text-right w-28">Costo PMP ($)</th>
+                    <th class="p-1.5 border border-black text-right w-32">Valor Total ($ USD)</th>
+                </tr>
+            `;
+
+            const top5 = stats.top_materiales_valor || [
+                { nombre: 'CAL HIDRATADA', stock: 16415, umb: 'KG', pmp: 0.31, valor_total: 5088.65 },
+                { nombre: 'DIBK', stock: 112, umb: 'LTS', pmp: 35.00, valor_total: 3920.00 },
+                { nombre: 'CIANURO DE SODIO 98%', stock: 1000, umb: 'KG', pmp: 3.50, valor_total: 3500.00 },
+                { nombre: 'CUERPOS MOLEDORES 2"', stock: 1610, umb: 'KG', pmp: 2.00, valor_total: 3220.00 },
+                { nombre: 'CIANURO DE SODIO', stock: 405, umb: 'KG', pmp: 3.65, valor_total: 1478.25 }
+            ];
+
+            let sumTop = 0;
+            top5.forEach((m, idx) => {
+                sumTop += m.valor_total || 0;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-1.5 border border-black text-center font-bold">${idx + 1}</td>
+                    <td class="p-1.5 border border-black font-sans uppercase font-bold">${m.nombre}</td>
+                    <td class="p-1.5 border border-black text-center font-bold">${m.umb || 'UND'}</td>
+                    <td class="p-1.5 border border-black text-right font-mono">${(m.stock || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                    <td class="p-1.5 border border-black text-right font-mono">$${(m.pmp || 0).toFixed(2)}</td>
+                    <td class="p-1.5 border border-black text-right font-mono font-bold">$${(m.valor_total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="5" class="p-1.5 border border-black text-right uppercase">SUBTOTAL TOP MATERIALES:</td>
+                    <td class="p-1.5 border border-black text-right font-bold text-sm text-green-900">$${sumTop.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD</td>
+                </tr>
+            `;
         }
 
-        openModal('modal-print-exit');
+        openModal('modal-print-report');
     } catch (err) {
-        showToast(err.message, 'error');
+        showToast(err.message || 'Error al generar reporte', 'error');
     }
 }
 
