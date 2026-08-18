@@ -1,17 +1,23 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+export const getApiBaseUrl = () => {
+  if (typeof window !== 'undefined') {
+    const hostname = window.location.hostname || 'localhost';
+    return `http://${hostname}:8000/api`;
+  }
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+};
 
 export const apiClient = axios.create({
-  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Request Interceptor: Inyectar JWT Token
+// Request Interceptor: Dynamic baseURL and JWT Injection
 apiClient.interceptors.request.use(
   (config) => {
+    config.baseURL = getApiBaseUrl();
     if (typeof window !== 'undefined') {
       const token = localStorage.getItem('minera_token');
       if (token && config.headers) {
@@ -23,7 +29,7 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response Interceptor: Manejo global de 401 y errores
+// Response Interceptor: Global 401 & error handling
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -31,7 +37,7 @@ apiClient.interceptors.response.use(
       localStorage.removeItem('minera_token');
       window.dispatchEvent(new Event('auth-unauthorized'));
     }
-    const message = error.response?.data?.detail || error.message || 'Error en la petición';
+    const message = error.response?.data?.detail || error.message || 'Error de conexión con el servidor';
     return Promise.reject(new Error(message));
   }
 );

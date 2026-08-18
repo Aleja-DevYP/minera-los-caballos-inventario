@@ -90,13 +90,16 @@ export default function HomePage() {
       setIsLoggedIn(true);
     } catch (err: any) {
       console.error('Error fetching data with Axios:', err);
-      setIsLoggedIn(false);
+      if (err.message && err.message.toLowerCase().includes('unauthorized')) {
+        setIsLoggedIn(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('minera_token');
+    const token = typeof window !== 'undefined' ? localStorage.getItem('minera_token') : null;
     if (token) {
+      setIsLoggedIn(true);
       loadAllData();
     } else {
       setIsLoggedIn(false);
@@ -113,17 +116,23 @@ export default function HomePage() {
 
   // Auth Handlers
   const handleLogin = async (username: string, pass: string) => {
-    const form = new URLSearchParams();
-    form.append('username', username);
-    form.append('password', pass);
+    try {
+      const form = new URLSearchParams();
+      form.append('username', username);
+      form.append('password', pass);
 
-    const res = await apiClient.post<{ access_token: string }>('/auth/login', form, {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-    });
+      const res = await apiClient.post<{ access_token: string }>('/auth/login', form, {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+      });
 
-    localStorage.setItem('minera_token', res.data.access_token);
-    await loadAllData();
-    showToast('Sesión iniciada correctamente', 'success');
+      localStorage.setItem('minera_token', res.data.access_token);
+      setIsLoggedIn(true);
+      showToast('Sesión iniciada correctamente', 'success');
+      await loadAllData();
+    } catch (err: any) {
+      showToast(err.message || 'Error al iniciar sesión', 'error');
+      throw err;
+    }
   };
 
   const handleLogout = () => {
