@@ -323,25 +323,25 @@ function renderProductsTable(products) {
         const isLow = inv.stock_actual <= inv.stock_minimo && inv.stock_actual > 0;
         const isZero = inv.stock_actual === 0;
 
-        let badge = '<span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px]">ÓPTIMO</span>';
+        let badge = '<span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] whitespace-nowrap">ÓPTIMO</span>';
         if (isZero) {
-            badge = '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">SIN STOCK</span>';
+            badge = '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px] whitespace-nowrap">SIN STOCK</span>';
         } else if (isLow) {
-            badge = '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px] animate-pulse">REABASTECER</span>';
+            badge = '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px] whitespace-nowrap animate-pulse">REABASTECER</span>';
         }
 
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-800/40 transition-colors border-b border-slate-800/60';
         tr.innerHTML = `
-            <td class="px-4 py-2.5 font-bold text-amber-400">${p.id}</td>
-            <td class="px-4 py-2.5 font-sans font-medium text-white">${p.nombre}</td>
-            <td class="px-4 py-2.5 font-sans text-slate-400 text-[11px]">${p.nombre_categoria || '-'}</td>
-            <td class="px-4 py-2.5 text-center font-bold text-slate-300">${p.unidad_medida_abreviatura || 'UND'}</td>
-            <td class="px-4 py-2.5 text-right text-slate-400">${inv.stock_minimo.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-            <td class="px-4 py-2.5 text-right font-bold ${inv.stock_actual > 0 ? 'text-white' : 'text-slate-500'}">${inv.stock_actual.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-            <td class="px-4 py-2.5 text-right text-emerald-400">$${inv.costo_unitario_promedio.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td class="px-4 py-2.5 text-right font-bold text-white">$${inv.costo_total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td class="px-4 py-2.5 text-center">${badge}</td>
+            <td class="px-4 py-2.5 font-bold text-amber-400 whitespace-nowrap">${p.id}</td>
+            <td class="px-4 py-2.5 font-sans font-medium text-white min-w-[200px]">${p.nombre}</td>
+            <td class="px-4 py-2.5 font-sans text-slate-400 text-[11px] min-w-[150px]">${p.nombre_categoria || '-'}</td>
+            <td class="px-4 py-2.5 text-center font-bold text-slate-300 whitespace-nowrap">${p.unidad_medida_abreviatura || 'UND'}</td>
+            <td class="px-4 py-2.5 text-right text-slate-400 whitespace-nowrap">${inv.stock_minimo.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+            <td class="px-4 py-2.5 text-right font-bold whitespace-nowrap ${inv.stock_actual > 0 ? 'text-white' : 'text-slate-500'}">${inv.stock_actual.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+            <td class="px-4 py-2.5 text-right text-emerald-400 whitespace-nowrap font-mono">$${inv.costo_unitario_promedio.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="px-4 py-2.5 text-right font-bold text-white whitespace-nowrap font-mono">$${inv.costo_total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="px-4 py-2.5 text-center whitespace-nowrap">${badge}</td>
         `;
         tbody.appendChild(tr);
     });
@@ -407,24 +407,24 @@ async function fetchEntries() {
     entries.forEach(ent => {
         const isDirect = ent.tipo_entrada === 'carga_directa';
         const typeBadge = isDirect
-            ? '<span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px]">CARGA DIRECTA</span>'
-            : '<span class="px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 text-[10px]">INVENTARIO</span>';
+            ? '<span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px] whitespace-nowrap">CARGA DIRECTA</span>'
+            : '<span class="px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 text-[10px] whitespace-nowrap">INVENTARIO</span>';
         
         const isVoid = ent.estado === 'anulado';
         const statusBadge = isVoid
-            ? '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px]">ANULADO</span>'
-            : '<span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px]">ACTIVO</span>';
+            ? '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px] whitespace-nowrap">ANULADO</span>'
+            : '<span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] whitespace-nowrap">ACTIVO</span>';
 
         const tr = document.createElement('tr');
         tr.className = 'border-b border-slate-800/60 hover:bg-slate-800/40';
         tr.innerHTML = `
-            <td class="px-4 py-2.5 font-bold text-sky-400">${ent.numero_entrada}</td>
-            <td class="px-4 py-2.5 text-slate-400">${new Date(ent.fecha).toLocaleDateString()}</td>
-            <td class="px-4 py-2.5 text-white font-sans">${ent.nombre_proveedor || '-'} <span class="text-slate-400 text-xs">(${ent.numero_nota_entrega || 'S/N'})</span></td>
-            <td class="px-4 py-2.5">${typeBadge}</td>
-            <td class="px-4 py-2.5 text-slate-300 font-sans">${isDirect ? `${ent.nombre_centro_costo_destino} (${ent.nombre_personal_recibe})` : 'Almacén Principal'}</td>
-            <td class="px-4 py-2.5 text-center">${statusBadge}</td>
-            <td class="px-4 py-2.5 text-center">
+            <td class="px-4 py-2.5 font-bold text-sky-400 whitespace-nowrap">${ent.numero_entrada}</td>
+            <td class="px-4 py-2.5 text-slate-400 whitespace-nowrap">${new Date(ent.fecha).toLocaleDateString()}</td>
+            <td class="px-4 py-2.5 text-white font-sans min-w-[200px]">${ent.nombre_proveedor || '-'} <span class="text-slate-400 text-xs font-mono">(${ent.numero_nota_entrega || 'S/N'})</span></td>
+            <td class="px-4 py-2.5 whitespace-nowrap">${typeBadge}</td>
+            <td class="px-4 py-2.5 text-slate-300 font-sans min-w-[180px]">${isDirect ? `${ent.nombre_centro_costo_destino} (${ent.nombre_personal_recibe})` : 'Almacén Principal'}</td>
+            <td class="px-4 py-2.5 text-center whitespace-nowrap">${statusBadge}</td>
+            <td class="px-4 py-2.5 text-center whitespace-nowrap">
                 ${!isVoid ? `<button onclick="voidEntry(${ent.id})" class="text-red-400 hover:text-red-300 text-xs" title="Anular Vale"><i data-lucide="ban" class="w-3.5 h-3.5"></i></button>` : '-'}
             </td>
         `;
@@ -544,21 +544,21 @@ async function fetchExits() {
     exits.forEach(sal => {
         const isVoid = sal.estado === 'anulado';
         const statusBadge = isVoid
-            ? '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px]">ANULADO</span>'
-            : '<span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px]">ACTIVO</span>';
+            ? '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px] whitespace-nowrap">ANULADO</span>'
+            : '<span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] whitespace-nowrap">ACTIVO</span>';
 
         const totalMonto = sal.detalles?.reduce((acc, d) => acc + (d.costo_total || 0), 0) || 0;
 
         const tr = document.createElement('tr');
         tr.className = 'border-b border-slate-800/60 hover:bg-slate-800/40';
         tr.innerHTML = `
-            <td class="px-4 py-2.5 font-bold text-amber-400">${sal.numero_salida}</td>
-            <td class="px-4 py-2.5 text-slate-400">${new Date(sal.fecha).toLocaleDateString()}</td>
-            <td class="px-4 py-2.5 text-white font-sans font-medium">${sal.nombre_centro_costo}</td>
-            <td class="px-4 py-2.5 text-slate-300 font-sans">${sal.nombre_personal_autorizado} <span class="text-slate-500 text-xs">(${sal.cargo_personal_autorizado || 'Obrero'})</span></td>
-            <td class="px-4 py-2.5 text-right font-bold text-white">$${totalMonto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td class="px-4 py-2.5 text-center">${statusBadge}</td>
-            <td class="px-4 py-2.5 text-center">
+            <td class="px-4 py-2.5 font-bold text-amber-400 whitespace-nowrap">${sal.numero_salida}</td>
+            <td class="px-4 py-2.5 text-slate-400 whitespace-nowrap">${new Date(sal.fecha).toLocaleDateString()}</td>
+            <td class="px-4 py-2.5 text-white font-sans font-medium min-w-[160px]">${sal.nombre_centro_costo}</td>
+            <td class="px-4 py-2.5 text-slate-300 font-sans min-w-[180px]">${sal.nombre_personal_autorizado} <span class="text-slate-500 text-xs">(${sal.cargo_personal_autorizado || 'Obrero'})</span></td>
+            <td class="px-4 py-2.5 text-right font-bold text-white whitespace-nowrap font-mono">$${totalMonto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="px-4 py-2.5 text-center whitespace-nowrap">${statusBadge}</td>
+            <td class="px-4 py-2.5 text-center whitespace-nowrap">
                 ${!isVoid ? `<button onclick="voidExit(${sal.id})" class="text-red-400 hover:text-red-300 text-xs" title="Anular Vale"><i data-lucide="ban" class="w-3.5 h-3.5"></i></button>` : '-'}
             </td>
         `;

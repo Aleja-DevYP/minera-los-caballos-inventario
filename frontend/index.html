@@ -279,28 +279,30 @@
             <section id="view-entries" class="hidden space-y-4">
                 <div class="flex items-center justify-between bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                     <div class="text-xs text-slate-300 font-medium">Registro de Compras, Notas de Entrega y Carga Directa</div>
-                    <button onclick="openModal('modal-entry')" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                    <button onclick="openModal('modal-entry')" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-sky-600/20">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                         <span>Crear Vale de Entrada</span>
                     </button>
                 </div>
-                <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden">
-                    <table class="w-full text-left text-xs text-slate-300">
-                        <thead class="bg-slate-950/80 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-800">
-                            <tr>
-                                <th class="px-4 py-3">Vale N°</th>
-                                <th class="px-4 py-3">Fecha</th>
-                                <th class="px-4 py-3">Proveedor / Nota Entrega</th>
-                                <th class="px-4 py-3">Tipo</th>
-                                <th class="px-4 py-3">Destino / Quien Recibe</th>
-                                <th class="px-4 py-3 text-center">Estado</th>
-                                <th class="px-4 py-3 text-center">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody id="entries-table-body" class="divide-y divide-slate-800 font-mono">
-                            <!-- Filas dinámicas -->
-                        </tbody>
-                    </table>
+                <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[720px] text-left text-xs text-slate-300">
+                            <thead class="bg-slate-950/80 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-3 whitespace-nowrap">Vale N°</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Fecha</th>
+                                    <th class="px-4 py-3">Proveedor / Nota Entrega</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Tipo</th>
+                                    <th class="px-4 py-3">Destino / Quien Recibe</th>
+                                    <th class="px-4 py-3 text-center whitespace-nowrap">Estado</th>
+                                    <th class="px-4 py-3 text-center whitespace-nowrap">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="entries-table-body" class="divide-y divide-slate-800 font-mono">
+                                <!-- Filas dinámicas -->
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
@@ -308,28 +310,30 @@
             <section id="view-exits" class="hidden space-y-4">
                 <div class="flex items-center justify-between bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                     <div class="text-xs text-slate-300 font-medium">Vales de Despacho a Plantas, Maquinarias y Personal</div>
-                    <button onclick="openModal('modal-exit')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                    <button onclick="openModal('modal-exit')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-amber-600/20">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                         <span>Crear Vale de Salida</span>
                     </button>
                 </div>
-                <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden">
-                    <table class="w-full text-left text-xs text-slate-300">
-                        <thead class="bg-slate-950/80 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-800">
-                            <tr>
-                                <th class="px-4 py-3">Vale N°</th>
-                                <th class="px-4 py-3">Fecha</th>
-                                <th class="px-4 py-3">Centro de Costo</th>
-                                <th class="px-4 py-3">Personal Autorizado</th>
-                                <th class="px-4 py-3 text-right">Monto Total</th>
-                                <th class="px-4 py-3 text-center">Estado</th>
-                                <th class="px-4 py-3 text-center">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody id="exits-table-body" class="divide-y divide-slate-800 font-mono">
-                            <!-- Filas dinámicas -->
-                        </tbody>
-                    </table>
+                <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[720px] text-left text-xs text-slate-300">
+                            <thead class="bg-slate-950/80 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-3 whitespace-nowrap">Vale N°</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Fecha</th>
+                                    <th class="px-4 py-3">Centro de Costo</th>
+                                    <th class="px-4 py-3">Personal Autorizado</th>
+                                    <th class="px-4 py-3 text-right whitespace-nowrap">Monto Total</th>
+                                    <th class="px-4 py-3 text-center whitespace-nowrap">Estado</th>
+                                    <th class="px-4 py-3 text-center whitespace-nowrap">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="exits-table-body" class="divide-y divide-slate-800 font-mono">
+                                <!-- Filas dinámicas -->
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
