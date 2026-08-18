@@ -558,13 +558,65 @@ async function fetchExits() {
             <td class="px-4 py-2.5 text-slate-300 font-sans min-w-[180px]">${sal.nombre_personal_autorizado} <span class="text-slate-500 text-xs">(${sal.cargo_personal_autorizado || 'Obrero'})</span></td>
             <td class="px-4 py-2.5 text-right font-bold text-white whitespace-nowrap font-mono">$${totalMonto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             <td class="px-4 py-2.5 text-center whitespace-nowrap">${statusBadge}</td>
-            <td class="px-4 py-2.5 text-center whitespace-nowrap">
-                ${!isVoid ? `<button onclick="voidExit(${sal.id})" class="text-red-400 hover:text-red-300 text-xs" title="Anular Vale"><i data-lucide="ban" class="w-3.5 h-3.5"></i></button>` : '-'}
+            <td class="px-4 py-2.5 text-center whitespace-nowrap flex items-center justify-center gap-1.5">
+                <button onclick="openPrintExitModal(${sal.id})" class="text-amber-400 hover:text-amber-300 p-1" title="Ver / Imprimir Solicitud de Despacho"><i data-lucide="printer" class="w-3.5 h-3.5"></i></button>
+                ${!isVoid ? `<button onclick="voidExit(${sal.id})" class="text-red-400 hover:text-red-300 p-1" title="Anular Vale"><i data-lucide="ban" class="w-3.5 h-3.5"></i></button>` : ''}
             </td>
         `;
         tbody.appendChild(tr);
     });
     lucide.createIcons();
+}
+
+async function openPrintExitModal(id) {
+    try {
+        const sal = await api(`/exits/${id}`);
+        const dateStr = new Date(sal.fecha).toLocaleDateString();
+
+        document.getElementById('v-num').textContent = sal.numero_salida.replace(/[^0-9]/g, '').slice(-6) || sal.numero_salida;
+        document.getElementById('v-date').textContent = dateStr;
+        document.getElementById('v-unit-user').textContent = sal.nombre_centro_costo || 'PLANTA';
+        document.getElementById('v-cc').textContent = sal.nombre_centro_costo || 'GENERAL';
+
+        document.getElementById('v-sol-name').textContent = sal.nombre_personal_autorizado || '';
+        document.getElementById('v-sol-date').textContent = dateStr;
+        document.getElementById('v-alm-name').textContent = sal.registrado_por || 'Jose Brito';
+        document.getElementById('v-alm-date').textContent = dateStr;
+        document.getElementById('v-rec-name').textContent = sal.nombre_personal_autorizado || '';
+        document.getElementById('v-rec-date').textContent = dateStr;
+
+        const tbody = document.getElementById('v-items-tbody');
+        tbody.innerHTML = '';
+
+        const items = sal.detalles || [];
+        for (let i = 0; i < 10; i++) {
+            const it = items[i];
+            const tr = document.createElement('tr');
+            tr.className = 'border-b border-black h-6';
+            if (it) {
+                tr.innerHTML = `
+                    <td class="border-r border-black font-bold">${i + 1}</td>
+                    <td class="border-r border-black text-left px-2 font-semibold uppercase">${it.nombre_producto || '-'}</td>
+                    <td class="border-r border-black uppercase text-[9px]">${sal.nombre_centro_costo || '-'}</td>
+                    <td class="border-r border-black font-mono font-bold">${it.unidad_medida || 'UND'}</td>
+                    <td class="font-mono font-bold">${it.cantidad}</td>
+                `;
+            } else {
+                tr.innerHTML = `
+                    <td class="border-r border-black text-slate-300 font-bold">${i + 1}</td>
+                    <td class="border-r border-black"></td>
+                    <td class="border-r border-black"></td>
+                    <td class="border-r border-black"></td>
+                    <td></td>
+                `;
+            }
+            tbody.appendChild(tr);
+        }
+
+        openModal('modal-print-exit');
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
 }
 
 function addExitItemRow() {
