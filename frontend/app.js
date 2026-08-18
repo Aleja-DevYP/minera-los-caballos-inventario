@@ -119,6 +119,21 @@ async function fetchUser() {
 // -------------------------------------------------------------
 // NAVEGACIÓN Y VISTAS
 // -------------------------------------------------------------
+function toggleMobileSidebar() {
+    const sidebar = document.getElementById('main-sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (!sidebar || !backdrop) return;
+    
+    const isHidden = sidebar.classList.contains('-translate-x-full');
+    if (isHidden) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+    } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+    }
+}
+
 function navigate(viewName) {
     currentView = viewName;
     const views = ['dashboard', 'inventory', 'entries', 'exits', 'suppliers', 'personnel'];
@@ -128,6 +143,14 @@ function navigate(viewName) {
         if (el) el.classList.toggle('hidden', v !== viewName);
         if (nav) nav.classList.toggle('active', v === viewName);
     });
+
+    // Cerrar sidebar en movil al navegar
+    const sidebar = document.getElementById('main-sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (sidebar && window.innerWidth < 1024) {
+        sidebar.classList.add('-translate-x-full');
+        if (backdrop) backdrop.classList.add('hidden');
+    }
 
     const titles = {
         'dashboard': ['Dashboard General', 'Indicadores & Valuación PMP'],
