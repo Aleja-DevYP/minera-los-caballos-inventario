@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from ..database import get_db
-from ..models import Producto, Categoria, Usuario
-from ..schemas import ProductoCreate, ProductoUpdate, ProductoResponse
+from ..models import Producto, Inventario, Categoria, UnidadMedida, Usuario
+from ..schemas import ProductoCreate, ProductoResponse, InventarioResponse
 from ..auth import require_role
 
 router = APIRouter(prefix="/api/products", tags=["Productos"])
@@ -13,116 +13,84 @@ router = APIRouter(prefix="/api/products", tags=["Productos"])
 def listar_productos(
     buscar: Optional[str] = None,
     id_categoria: Optional[int] = None,
-    categoria: Optional[str] = None,
     estado: Optional[str] = None,
     solo_stock_bajo: bool = False,
     db: Session = Depends(get_db)
 ):
-    query = db.query(Producto)
+    q = db.query(Producto)
     if buscar:
         s = f"%{buscar}%"
         if buscar.isdigit():
-            query = query.filter(or_(Producto.nombre.ilike(s), Producto.categoria.ilike(s), Producto.id == int(buscar)))
+            q = q.filter(or_(Producto.nombre.ilike(s), Producto.id == int(buscar)))
         else:
-            query = query.filter(or_(Producto.nombre.ilike(s), Producto.categoria.ilike(s)))
+            q = q.filter(Producto.nombre.ilike(s))
     if id_categoria:
-        query = query.filter(Producto.id_categoria == id_categoria)
-    elif categoria:
-        query = query.filter(Producto.categoria == categoria)
+        q = q.filter(Producto.id_categoria == id_categoria)
     if estado:
-        query = query.filter(Producto.estado == estado)
-    if solo_stock_bajo:
-        query = query.filter(Producto.stock_actual <= Producto.stock_minimo, Producto.estado == "activo")
-    productos = query.order_by(Producto.id.asc()).all()
+        q = q.filter(Producto.estado == estado)
+    
+    productos = q.order_by(Producto.id.asc()).all()
+    res = []
     for p in productos:
-        if p.categoria_rel:
-            p.nombre_categoria = p.categoria_rel.nombre
-        else:
-            p.nombre_categoria = p.categoria
-    return productos
+        if not p.inventario:
+            inv = Inventario(id_producto=p.id, stock_actual=0.0, costo_unitario_promedio=0.0, costo_total=0.0)
+            db.add(inv)
+            db.commit()
+            db.refresh(p)
+        
+        if solo_stock_bajo and p.inventario.stock_actual > p.inventario.stock_minimo:
+            continue
+        
+        p.nombre_categoria = p.categoria.nombre if p.categoria else None
+        p.unidad_medida_abreviatura = p.unidad_medida.abreviatura if p.unidad_medida else None
+        p.unidad_medida_nombre = p.unidad_medida.nombre if p.unidad_medida else None
+        res.append(p)
+    return res
 
 @router.get("/{id_producto}", response_model=ProductoResponse)
 def obtener_producto(id_producto: int, db: Session = Depends(get_db)):
-    producto = db.query(Producto).filter(Producto.id == id_producto).first()
-    if not producto:
+    p = db.query(Producto).filter(Producto.id == id_producto).first()
+    if not p:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
-    if producto.categoria_rel:
-        producto.nombre_categoria = producto.categoria_rel.nombre
-    else:
-        producto.nombre_categoria = producto.categoria
-    return producto
+    p.nombre_categoria = p.categoria.nombre if p.categoria else None
+    p.unidad_medida_abreviatura = p.unidad_medida.abreviatura if p.unidad_medida else None
+    p.unidad_medida_nombre = p.unidad_medida.nombre if p.unidad_medida else None
+    return p
 
 @router.post("", response_model=ProductoResponse)
 def crear_producto(
-    producto_in: ProductoCreate,
+    prod_in: ProductoCreate,
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(require_role(["admin", "supervisor"]))
 ):
-    if producto_in.id:
-        existente = db.query(Producto).filter(Producto.id == producto_in.id).first()
+    if prod_in.id:
+        existente = db.query(Producto).filter(Producto.id == prod_in.id).first()
         if existente:
-            raise HTTPException(status_code=400, detail=f"Ya existe un producto con el ID {producto_in.id}")
-    cat_nombre = producto_in.categoria.strip().upper() if producto_in.categoria else None
-    id_cat = producto_in.id_categoria
-    if id_cat:
-        cat_obj = db.query(Categoria).filter(Categoria.id == id_cat).first()
-        if cat_obj and not cat_nombre:
-            cat_nombre = cat_obj.nombre
-    elif cat_nombre:
-        cat_obj = db.query(Categoria).filter(Categoria.nombre == cat_nombre).first()
-        if not cat_obj:
-            cat_obj = Categoria(nombre=cat_nombre, activo=True)
-            db.add(cat_obj)
-            db.flush()
-        id_cat = cat_obj.id
+            raise HTTPException(status_code=400, detail=f"Ya existe un producto con el ID {prod_in.id}")
     
-    producto = Producto(
-        id=producto_in.id,
-        nombre=producto_in.nombre.strip().upper(),
-        id_categoria=id_cat,
-        categoria=cat_nombre or "GENERAL",
-        unidad_medida=producto_in.unidad_medida.strip().upper(),
-        stock_minimo=producto_in.stock_minimo,
+    prod = Producto(
+        id=prod_in.id,
+        nombre=prod_in.nombre.strip().upper(),
+        id_categoria=prod_in.id_categoria,
+        id_unidad_medida=prod_in.id_unidad_medida,
+        descripcion=prod_in.descripcion,
+        estado=prod_in.estado
+    )
+    db.add(prod)
+    db.flush()
+    
+    inv = Inventario(
+        id_producto=prod.id,
+        stock_minimo=prod_in.stock_minimo,
         stock_actual=0.0,
         costo_unitario_promedio=0.0,
-        costo_total=0.0,
-        estado="activo"
+        costo_total=0.0
     )
-    db.add(producto)
+    db.add(inv)
     db.commit()
-    db.refresh(producto)
-    producto.nombre_categoria = cat_nombre or "GENERAL"
-    return producto
-
-@router.put("/{id_producto}", response_model=ProductoResponse)
-def actualizar_producto(
-    id_producto: int,
-    producto_in: ProductoUpdate,
-    db: Session = Depends(get_db),
-    usuario: Usuario = Depends(require_role(["admin", "supervisor"]))
-):
-    producto = db.query(Producto).filter(Producto.id == id_producto).first()
-    if not producto:
-        raise HTTPException(status_code=404, detail="Producto no encontrado")
-    if producto_in.nombre is not None:
-        producto.nombre = producto_in.nombre.strip().upper()
-    if producto_in.id_categoria is not None:
-        producto.id_categoria = producto_in.id_categoria
-        cat = db.query(Categoria).filter(Categoria.id == producto_in.id_categoria).first()
-        if cat:
-            producto.categoria = cat.nombre
-    elif producto_in.categoria is not None:
-        producto.categoria = producto_in.categoria.strip().upper()
-    if producto_in.unidad_medida is not None:
-        producto.unidad_medida = producto_in.unidad_medida.strip().upper()
-    if producto_in.stock_minimo is not None:
-        producto.stock_minimo = producto_in.stock_minimo
-    if producto_in.estado is not None:
-        producto.estado = producto_in.estado
-    db.commit()
-    db.refresh(producto)
-    if producto.categoria_rel:
-        producto.nombre_categoria = producto.categoria_rel.nombre
-    else:
-        producto.nombre_categoria = producto.categoria
-    return producto
+    db.refresh(prod)
+    
+    prod.nombre_categoria = prod.categoria.nombre if prod.categoria else None
+    prod.unidad_medida_abreviatura = prod.unidad_medida.abreviatura if prod.unidad_medida else None
+    prod.unidad_medida_nombre = prod.unidad_medida.nombre if prod.unidad_medida else None
+    return prod

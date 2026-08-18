@@ -6,35 +6,14 @@ from fastapi.responses import FileResponse
 from .database import engine, Base, SessionLocal
 from .models import Usuario
 from .auth import get_password_hash
-from .routers import auth, products, movements, dashboard, categories, suppliers
+from .routers import auth, products, entries, exits, dashboard, categories, suppliers, units, personnel
 
 Base.metadata.create_all(bind=engine)
 
-def sembrar_admin():
-    db = SessionLocal()
-    try:
-        admin = db.query(Usuario).filter(Usuario.nombre_usuario == "admin").first()
-        if not admin:
-            admin = Usuario(
-                nombre_usuario="admin",
-                nombre_completo="Ing. Carlos Zorrilla",
-                correo="carlos.zorrilla@mineraloscaballos.com",
-                contrasena_hash=get_password_hash("admin123"),
-                rol="admin",
-                activo=True
-            )
-            db.add(admin)
-            db.commit()
-            print("Usuario administrador creado: admin / admin123")
-    finally:
-        db.close()
-
-sembrar_admin()
-
 app = FastAPI(
     title="Sistema de Inventario - Minera Los Caballos",
-    description="API REST para control de inventario, costeo PMP, proveedores y vales de almacén",
-    version="1.0.0"
+    description="API REST de Gestión de Almacén, Kardex, Costeo PMP y Vales de Entrega",
+    version="2.0.0"
 )
 
 app.add_middleware(
@@ -46,10 +25,13 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(units.router)
 app.include_router(categories.router)
 app.include_router(suppliers.router)
+app.include_router(personnel.router)
 app.include_router(products.router)
-app.include_router(movements.router)
+app.include_router(entries.router)
+app.include_router(exits.router)
 app.include_router(dashboard.router)
 
 app_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -63,4 +45,4 @@ if os.path.exists(frontend_dir):
 
 @app.get("/api/health")
 def health_check():
-    return {"status": "ok", "app": "Minera Los Caballos Inventory API", "version": "1.0.0"}
+    return {"status": "ok", "app": "Minera Los Caballos Inventory API", "version": "2.0.0"}

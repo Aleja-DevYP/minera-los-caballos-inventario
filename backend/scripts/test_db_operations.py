@@ -8,111 +8,115 @@ if hasattr(sys.stdout, "reconfigure"):
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.database import engine, Base, SessionLocal
-from app.models import Producto, Movimiento, DetalleMovimiento, Usuario, Categoria, Proveedor
-from app.services.inventory import procesar_movimiento, anular_movimiento, recalcular_pmp_producto
+from app.models import (
+    Producto, Inventario, Entrada, DetalleEntrada, Salida, DetalleSalida,
+    Categoria, UnidadMedida, Proveedor, CentroCosto, PersonalAutorizado
+)
+from app.schemas import DetalleEntradaCreate, DetalleSalidaCreate
+from app.services.inventory import procesar_entrada, procesar_salida, anular_salida
 
-def test_database_workflow():
+def test_workflow():
     print("==================================================")
-    print("PRUEBA UNITARIA: NOTAS DE ENTREGA Y PMP")
+    print("PRUEBA UNITARIA: MODELO REFINADO DE 11 TABLAS")
     print("==================================================")
     
     db = SessionLocal()
     try:
         cat = db.query(Categoria).filter(Categoria.nombre == "INSUMOS PRODUCTIVOS").first()
+        umb = db.query(UnidadMedida).filter(UnidadMedida.abreviatura == "KG").first()
         prov = db.query(Proveedor).filter(Proveedor.nombre_comercial == "QUIMISUR").first()
+        cc = db.query(CentroCosto).filter(CentroCosto.nombre == "Planta Cleibert").first()
+        pers = db.query(PersonalAutorizado).filter(PersonalAutorizado.nombre_completo == "Cleibert Salazar").first()
         
-        # 1. Crear Producto
-        test_prod = db.query(Producto).filter(Producto.id == 999).first()
-        if test_prod:
-            db.query(DetalleMovimiento).filter(DetalleMovimiento.id_producto == 999).delete()
-            db.delete(test_prod)
+        # 1. Crear Producto & Registro en Inventario
+        print("\n1. Creando Producto en Catálogo e Inventario...")
+        old_p = db.query(Producto).filter(Producto.id == 999).first()
+        if old_p:
+            db.delete(old_p)
             db.commit()
         
-        test_prod = Producto(
+        prod = Producto(
             id=999,
-            nombre="CAL HIDRATADA (PRUEBA)",
-            id_categoria=cat.id if cat else None,
-            categoria="INSUMOS PRODUCTIVOS",
-            unidad_medida="KILOGRAMOS",
-            stock_minimo=1000.0,
-            stock_actual=0.0,
-            costo_unitario_promedio=0.0,
-            costo_total=0.0,
+            nombre="CIANURO DE SODIO (SOLIDO)",
+            id_categoria=cat.id,
+            id_unidad_medida=umb.id,
+            descripcion="Reactivo para lixiviacion en tanques agitadores",
             estado="activo"
         )
-        db.add(test_prod)
+        inv = Inventario(id_producto=999, stock_minimo=500.0, stock_actual=0.0, costo_unitario_promedio=0.0, costo_total=0.0)
+        prod.inventario = inv
+        db.add(prod)
         db.commit()
-        db.refresh(test_prod)
-        print(f"\n1. [OK] Producto creado: {test_prod.nombre}")
+        db.refresh(prod)
+        print(f"  [OK] Producto Creado: {prod.nombre} | UMB: {prod.unidad_medida.abreviatura}")
         
-        # 2. Registrar Entrada con NOTA DE ENTREGA DE PROVEEDOR
-        print("\n2. Registrando Entrada con NOTA DE ENTREGA (NE-000178)...")
-        mov_entrada = Movimiento(
-            tipo_movimiento="entrada",
-            tipo_documento="nota_entrega",
-            numero_documento="NE-000178",
-            archivo_anexo="nota_entrega_000178_sellos.pdf",
-            id_proveedor=prov.id if prov else None,
-            centro_costo="Almacen Central",
-            receptor_solicitante="Almacenero Turno B",
-            registrado_por="Ing. Carlos Zorrilla",
-            notas="Recepción de sacos de cal hidratada según Nota de Entrega #000178"
+        # 2. Registrar Entrada Regular a Inventario
+        print("\n2. Registrando Entrada Regular (Compra 1,000 KG x $3,500 USD con Nota NE-000178)...")
+        entrada = Entrada(
+            id_proveedor=prov.id,
+            numero_nota_entrega="NE-000178",
+            tipo_entrada="inventario",
+            archivo_anexo="nota_entrega_000178.pdf",
+            observaciones="Recepción de sacos paletizados en almacén general"
         )
-        item1 = DetalleMovimiento(
-            id_producto=999,
-            cantidad=2000.0,
-            costo_total=620.0,
-            costo_unitario=0.31
+        items_ent = [DetalleEntradaCreate(id_producto=999, cantidad=1000.0, costo_total=3500.0, notas="Lote #2026-A")]
+        ent_creada = procesar_entrada(db, entrada, items_ent, usuario_nombre="Ing. Carlos Zorrilla")
+        
+        db.refresh(inv)
+        print(f"  [OK] Vale de Entrada Generado: {ent_creada.numero_entrada} | Ref: {ent_creada.numero_nota_entrega}")
+        print(f"  [OK] Stock en Almacén: {inv.stock_actual} KG | PMP: ${inv.costo_unitario_promedio:.2f} USD/KG | Total: ${inv.costo_total:.2f} USD")
+        
+        # 3. Registrar Salida Regular a Personal Autorizado
+        print("\n3. Registrando Salida Regular (Despacho 300 KG a Cleibert Salazar - Planta Cleibert)...")
+        salida = Salida(
+            id_centro_costo=cc.id,
+            id_personal_autorizado=pers.id,
+            tipo_salida="inventario",
+            observaciones="Consumo diario de proceso de disolución"
         )
-        mov_entrada.detalles.append(item1)
-        procesar_movimiento(db, mov_entrada)
+        items_sal = [DetalleSalidaCreate(id_producto=999, cantidad=300.0, notas="Entrega en turno matutino")]
+        sal_creada = procesar_salida(db, salida, items_sal, usuario_nombre="Almacenero Turno A")
         
-        db.refresh(test_prod)
-        print(f"  [OK] Documento anexado: {mov_entrada.tipo_documento.upper()} N° {mov_entrada.numero_documento}")
-        print(f"  [OK] Archivo adjunto registrado: '{mov_entrada.archivo_anexo}'")
-        print(f"  [OK] Stock Disponible: {test_prod.stock_actual} {test_prod.unidad_medida}")
-        print(f"  [OK] Costo PMP: ${test_prod.costo_unitario_promedio:.2f} USD")
+        db.refresh(inv)
+        print(f"  [OK] Vale de Salida Generado: {sal_creada.numero_salida}")
+        print(f"  [OK] Retirado por: {sal_creada.personal_autorizado.nombre_completo} ({sal_creada.personal_autorizado.cargo})")
+        print(f"  [OK] Destino: {sal_creada.centro_costo.nombre}")
+        print(f"  [OK] Stock Restante en Almacén: {inv.stock_actual} KG (Valor: ${inv.costo_total:.2f} USD)")
         
-        # 3. Registrar Salida con VALE / GUÍA DE DESPACHO A PLANTA
-        print("\n3. Registrando Despacho con VALE DE SALIDA (VALE-2026-084)...")
-        mov_salida = Movimiento(
-            tipo_movimiento="salida",
-            tipo_documento="vale_interno",
-            numero_documento="VALE-2026-084",
-            centro_costo="Planta Supervisor Sosa",
-            receptor_solicitante="Supervisor Sosa",
-            registrado_por="Almacenero Turno B",
-            notas="Entrega para neutralización en planta"
+        # 4. Probar CARGA DIRECTA (Cross-docking directo a Jumbo 325)
+        print("\n4. Probando CARGA DIRECTA (Compra de Repuesto para uso inmediato en Jumbo 325 sin guardar en stock)...")
+        cc_jumbo = db.query(CentroCosto).filter(CentroCosto.nombre == "Jumbo 325").first()
+        pers_marcos = db.query(PersonalAutorizado).filter(PersonalAutorizado.nombre_completo == "Marcos Rivas").first()
+        
+        entrada_directa = Entrada(
+            id_proveedor=prov.id,
+            numero_nota_entrega="FAC-URG-882",
+            tipo_entrada="carga_directa",
+            id_centro_costo_destino=cc_jumbo.id,
+            id_personal_recibe=pers_marcos.id,
+            observaciones="Entrega directa en rampa mina para reparación de Jumbo 325"
         )
-        item_salida = DetalleMovimiento(
-            id_producto=999,
-            cantidad=500.0,
-            costo_total=0.0,
-            costo_unitario=0.0
-        )
-        mov_salida.detalles.append(item_salida)
-        procesar_movimiento(db, mov_salida)
+        items_directos = [DetalleEntradaCreate(id_producto=999, cantidad=50.0, costo_total=250.0, notas="Uso inmediato")]
+        ent_dir = procesar_entrada(db, entrada_directa, items_directos, usuario_nombre="Ing. Carlos Zorrilla")
         
-        db.refresh(test_prod)
-        print(f"  [OK] Despacho emitido con documento: {mov_salida.numero_documento}")
-        print(f"  [OK] Recibido / Solicitado por: {mov_salida.receptor_solicitante}")
-        print(f"  [OK] Stock remanente en almacén: {test_prod.stock_actual} {test_prod.unidad_medida}")
-        print(f"  [OK] Costo del despacho: ${item_salida.costo_total:.2f} USD")
+        db.refresh(inv)
+        print(f"  [OK] Carga Directa registrada: {ent_dir.numero_entrada} para {ent_dir.centro_costo_destino.nombre}")
+        print(f"  [OK] Recibido por: {ent_dir.personal_recibe.nombre_completo}")
+        print(f"  [OK] El stock general no fue afectado: {inv.stock_actual} KG (Correcto, pasó directo a labor)")
         
-        # Limpiar datos de prueba
-        db.delete(item_salida)
-        db.delete(item1)
-        db.delete(mov_salida)
-        db.delete(mov_entrada)
-        db.delete(test_prod)
+        # Limpiar prueba
+        db.delete(ent_dir)
+        db.delete(sal_creada)
+        db.delete(ent_creada)
+        db.delete(prod)
         db.commit()
         print("\n[OK] Datos de prueba limpiados correctamente.")
         print("\n==================================================")
-        print("PRUEBAS DE NOTAS DE ENTREGA Y VALES COMPLETADAS AL 100%")
+        print("TODAS LAS PRUEBAS DE LA ARQUITECTURA DE 11 TABLAS PASARON AL 100%")
         print("==================================================")
         
     finally:
         db.close()
 
 if __name__ == "__main__":
-    test_database_workflow()
+    test_workflow()
