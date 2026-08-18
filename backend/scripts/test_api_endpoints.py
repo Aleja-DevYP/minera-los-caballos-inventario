@@ -10,8 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from fastapi.testclient import TestClient
 from app.main import app
 from app.database import Base, engine, SessionLocal
-from app.models import Usuario
-from app.auth import get_password_hash
+from app.models import Usuario, Producto, Inventario, Entrada, DetalleEntrada, Salida, DetalleSalida
 
 client = TestClient(app)
 
@@ -62,28 +61,30 @@ def test_full_backend_logic():
     pers_id = res_pers.json()[0]["id"]
     pers_nom = res_pers.json()[0]["nombre_completo"]
     pers_cargo = res_pers.json()[0]["cargo"]
-    pers_cc_id = res_pers.json()[0]["id_centro_costo"]
+    pers_cc_id = res_pers.json()[0]["id_centro_costo"] or 1
     print(f"  [OK] Personal Autorizado: {pers_nom} ({pers_cargo}) | Destino ID: {pers_cc_id}")
     
-    # 6. Crear Producto en Catálogo (/api/products)
-    print("\n5. Creando Producto en Catálogo Maestro: CIANURO DE SODIO (ID: 501)...")
-    prod_payload = {
-        "id": 501,
-        "nombre": "CIANURO DE SODIO 98%",
-        "id_categoria": 1,
-        "id_unidad_medida": 1, # KG
-        "descripcion": "Reactivo químico sólido para lixiviación de oro",
-        "stock_minimo": 400.0,
-        "estado": "activo"
-    }
-    # Eliminar si existe previo
+    # 6. Crear Producto de Prueba Aislado (ID: 9999)
+    print("\n5. Creando Producto de Prueba Aislado (ID: 9999)...")
     db = SessionLocal()
-    old = db.query(Usuario).first()
+    db.query(DetalleSalida).filter(DetalleSalida.id_producto == 9999).delete()
+    db.query(DetalleEntrada).filter(DetalleEntrada.id_producto == 9999).delete()
+    old_p = db.query(Producto).filter(Producto.id == 9999).first()
+    if old_p:
+        db.delete(old_p)
+        db.commit()
     db.close()
     
+    prod_payload = {
+        "id": 9999,
+        "nombre": "REACTIVO DE PRUEBA TEST-API",
+        "id_categoria": 1,
+        "id_unidad_medida": 1, # KG
+        "descripcion": "Reactivo creado para pruebas de API",
+        "stock_minimo": 200.0,
+        "estado": "activo"
+    }
     res_prod = client.post("/api/products", json=prod_payload, headers=headers)
-    if res_prod.status_code == 400:
-        res_prod = client.get("/api/products/501", headers=headers)
     assert res_prod.status_code == 200
     print(f"  [OK] Producto registrado: {res_prod.json()['nombre']} | Stock Inicial: {res_prod.json()['inventario']['stock_actual']} KG")
     
@@ -96,7 +97,7 @@ def test_full_backend_logic():
         "observaciones": "Recepción de sacos paletizados en almacén",
         "detalles": [
             {
-                "id_producto": 501,
+                "id_producto": 9999,
                 "cantidad": 1000.0,
                 "costo_total": 3500.0,
                 "notas": "Lote de importación Q-2026"
@@ -110,8 +111,9 @@ def test_full_backend_logic():
     print(f"  [OK] Vale de Entrada Generado: {ent_data['numero_entrada']} | Ref: {ent_data['numero_nota_entrega']}")
     
     # Verificar PMP en el producto
-    res_check = client.get("/api/products/501", headers=headers)
+    res_check = client.get("/api/products/9999", headers=headers)
     inv_check = res_check.json()["inventario"]
+    assert inv_check["stock_actual"] == 1000.0
     print(f"  [OK] Stock Actual en Almacén: {inv_check['stock_actual']} KG")
     print(f"  [OK] Costo PMP Calculado: ${inv_check['costo_unitario_promedio']:.2f} USD/KG")
     print(f"  [OK] Valor Total en Bodega: ${inv_check['costo_total']:.2f} USD")
@@ -127,7 +129,7 @@ def test_full_backend_logic():
         "observaciones": "Entrega inmediata para reactivar circuito de cianuración",
         "detalles": [
             {
-                "id_producto": 501,
+                "id_producto": 9999,
                 "cantidad": 200.0,
                 "costo_total": 700.0,
                 "notas": "Pase directo a tolva"
@@ -137,11 +139,12 @@ def test_full_backend_logic():
     res_dir = client.post("/api/entries", json=directa_payload, headers=headers)
     assert res_dir.status_code == 200, f"Error en carga directa: {res_dir.text}"
     dir_data = res_dir.json()
+    dir_id = dir_data["id"]
     print(f"  [OK] Vale de Carga Directa: {dir_data['numero_entrada']} ({dir_data['tipo_entrada'].upper()})")
     print(f"  [OK] Destino Inmediato: {dir_data['nombre_centro_costo_destino']} | Recibido por: {dir_data['nombre_personal_recibe']}")
     
     # Comprobar que la carga directa NO alteró el stock regular del almacén
-    res_check2 = client.get("/api/products/501", headers=headers)
+    res_check2 = client.get("/api/products/9999", headers=headers)
     inv_check2 = res_check2.json()["inventario"]
     assert inv_check2["stock_actual"] == 1000.0, "La carga directa no debió modificar el stock de almacén"
     print(f"  [OK] Verificado: El stock regular se mantiene intacto en {inv_check2['stock_actual']} KG")
@@ -155,7 +158,7 @@ def test_full_backend_logic():
         "observaciones": "Despacho para turno nocturno",
         "detalles": [
             {
-                "id_producto": 501,
+                "id_producto": 9999,
                 "cantidad": 350.0,
                 "notas": "Sacos sellados"
             }
@@ -168,7 +171,7 @@ def test_full_backend_logic():
     print(f"  [OK] Vale de Salida Emitido: {sal_data['numero_salida']}")
     print(f"  [OK] Autorizado a: {sal_data['nombre_personal_autorizado']} | Destino: {sal_data['nombre_centro_costo']}")
     
-    res_check3 = client.get("/api/products/501", headers=headers)
+    res_check3 = client.get("/api/products/9999", headers=headers)
     inv_check3 = res_check3.json()["inventario"]
     assert inv_check3["stock_actual"] == 650.0, f"Esperado 650 KG, obtenido {inv_check3['stock_actual']}"
     print(f"  [OK] Stock remanente en Almacén: {inv_check3['stock_actual']} KG (1000 - 350 = 650 KG)")
@@ -180,7 +183,7 @@ def test_full_backend_logic():
         "id_centro_costo": pers_cc_id,
         "id_personal_autorizado": pers_id,
         "tipo_salida": "inventario",
-        "detalles": [{"id_producto": 501, "cantidad": 2000.0}]
+        "detalles": [{"id_producto": 9999, "cantidad": 2000.0}]
     }
     res_bad = client.post("/api/exits", json=bad_salida, headers=headers)
     assert res_bad.status_code == 400, "Debió rechazar por stock insuficiente"
@@ -193,23 +196,35 @@ def test_full_backend_logic():
     assert res_anul.status_code == 200, f"Error anulando: {res_anul.text}"
     print(f"  [OK] Vale {sal_data['numero_salida']} ANULADO formalmente")
     
-    res_check4 = client.get("/api/products/501", headers=headers)
+    res_check4 = client.get("/api/products/9999", headers=headers)
     inv_check4 = res_check4.json()["inventario"]
     assert inv_check4["stock_actual"] == 1000.0, "El stock debió restaurarse a 1000 KG"
     print(f"  [OK] Stock revertido automáticamente a: {inv_check4['stock_actual']} KG")
     print(f"  [OK] Valoración restaurada a: ${inv_check4['costo_total']:.2f} USD")
     
+    # Limpiar datos de prueba
+    db = SessionLocal()
+    db.delete(db.query(Salida).filter(Salida.id == sal_id).first())
+    db.delete(db.query(Entrada).filter(Entrada.id == dir_id).first())
+    db.delete(db.query(Entrada).filter(Entrada.id == ent_id).first())
+    db.delete(db.query(Producto).filter(Producto.id == 9999).first())
+    db.commit()
+    db.close()
+    print("  [OK] Datos de prueba limpiados correctamente.")
+    
     # 12. Dashboard de KPIs (/api/dashboard/stats)
-    print("\n11. Consultando Métricas del Dashboard (/api/dashboard/stats)...")
+    print("\n11. Consultando Métricas Reales del Dashboard (/api/dashboard/stats)...")
     res_dash = client.get("/api/dashboard/stats", headers=headers)
     assert res_dash.status_code == 200
     dash = res_dash.json()
-    print(f"  • Total Productos: {dash['total_productos']}")
-    print(f"  • Total Categorías: {dash['total_categorias']}")
-    print(f"  • Total Proveedores: {dash['total_proveedores']}")
-    print(f"  • Total Personal Autorizado: {dash['total_personal_autorizado']}")
-    print(f"  • Valor Total Inventario: ${dash['valor_total_inventario_usd']:,.2f} USD")
-    print(f"  • Alertas Stock Mínimo: {dash['alertas_stock_minimo']}")
+    print(f"  • Total Productos en Catálogo:    {dash['total_productos']}")
+    print(f"  • Productos con Existencia:       {dash['productos_con_stock']}")
+    print(f"  • Total Categorías:              {dash['total_categorias']}")
+    print(f"  • Total Proveedores:             {dash['total_proveedores']}")
+    print(f"  • Total Personal Autorizado:     {dash['total_personal_autorizado']}")
+    print(f"  • Total Centros de Costo:        {dash['total_centros_costo']}")
+    print(f"  • VALOR TOTAL INVENTARIO REAL:   ${dash['valor_total_inventario_usd']:,.2f} USD")
+    print(f"  • Alertas de Stock Mínimo:       {dash['alertas_stock_minimo']}")
     
     print("\n==================================================")
     print("TODAS LAS PRUEBAS DE LÓGICA DEL BACKEND PASARON AL 100%") 
