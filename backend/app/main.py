@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from .database import engine, Base, SessionLocal
 from .models import Usuario
 from .auth import get_password_hash
-from .routers import auth, products, entries, exits, dashboard, categories, suppliers, units, personnel
+from .routers import auth, products, entries, exits, dashboard, categories, suppliers, units, personnel, cost_centers
 
 Base.metadata.create_all(bind=engine)
 
@@ -28,6 +28,7 @@ app.include_router(auth.router)
 app.include_router(units.router)
 app.include_router(categories.router)
 app.include_router(suppliers.router)
+app.include_router(cost_centers.router)
 app.include_router(personnel.router)
 app.include_router(products.router)
 app.include_router(entries.router)
