@@ -36,6 +36,11 @@ class CategoriaBase(BaseModel):
 class CategoriaCreate(CategoriaBase):
     pass
 
+class CategoriaUpdate(BaseModel):
+    nombre: Optional[str] = None
+    descripcion: Optional[str] = None
+    activo: Optional[bool] = None
+
 class CategoriaResponse(CategoriaBase):
     id: int
     class Config:
@@ -50,6 +55,11 @@ class UnidadMedidaBase(BaseModel):
 class UnidadMedidaCreate(UnidadMedidaBase):
     pass
 
+class UnidadMedidaUpdate(BaseModel):
+    nombre: Optional[str] = None
+    abreviatura: Optional[str] = None
+    activo: Optional[bool] = None
+
 class UnidadMedidaResponse(UnidadMedidaBase):
     id: int
     class Config:
@@ -63,6 +73,11 @@ class CentroCostoBase(BaseModel):
 
 class CentroCostoCreate(CentroCostoBase):
     pass
+
+class CentroCostoUpdate(BaseModel):
+    nombre: Optional[str] = None
+    descripcion: Optional[str] = None
+    activo: Optional[bool] = None
 
 class CentroCostoResponse(CentroCostoBase):
     id: int
@@ -79,6 +94,13 @@ class PersonalAutorizadoBase(BaseModel):
 
 class PersonalAutorizadoCreate(PersonalAutorizadoBase):
     pass
+
+class PersonalAutorizadoUpdate(BaseModel):
+    cedula: Optional[str] = None
+    nombre_completo: Optional[str] = None
+    cargo: Optional[str] = None
+    id_centro_costo: Optional[int] = None
+    activo: Optional[bool] = None
 
 class PersonalAutorizadoResponse(PersonalAutorizadoBase):
     id: int
@@ -100,6 +122,16 @@ class ProveedorBase(BaseModel):
 class ProveedorCreate(ProveedorBase):
     pass
 
+class ProveedorUpdate(BaseModel):
+    razon_social: Optional[str] = None
+    documento_fiscal: Optional[str] = None
+    nombre_comercial: Optional[str] = None
+    telefono: Optional[str] = None
+    correo: Optional[str] = None
+    direccion: Optional[str] = None
+    persona_contacto: Optional[str] = None
+    activo: Optional[bool] = None
+
 class ProveedorResponse(ProveedorBase):
     id: int
     class Config:
@@ -116,6 +148,14 @@ class ProductoBase(BaseModel):
 class ProductoCreate(ProductoBase):
     id: Optional[int] = None
     stock_minimo: float = 0.0
+
+class ProductoUpdate(BaseModel):
+    nombre: Optional[str] = None
+    id_categoria: Optional[int] = None
+    id_unidad_medida: Optional[int] = None
+    descripcion: Optional[str] = None
+    stock_minimo: Optional[float] = None
+    estado: Optional[str] = None
 
 class InventarioResponse(BaseModel):
     stock_minimo: float
