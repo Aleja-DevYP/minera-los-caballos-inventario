@@ -36,6 +36,16 @@ tbody tr:hover {
     background-color: rgba(30, 41, 59, 0.4);
 }
 
+/* Select and Form Controls for Mobile */
+select {
+    max-width: 100%;
+    text-overflow: ellipsis;
+}
+select option {
+    background-color: #0F172A;
+    color: #F1F5F9;
+}
+
 /* Print Voucher Styling */
 @media print {
     body * {
