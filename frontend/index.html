@@ -285,6 +285,15 @@
                             </tbody>
                         </table>
                     </div>
+                    <!-- Barra de Paginación Inventario -->
+                    <div class="p-3 bg-slate-950/80 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span id="prod-pagination-info" class="text-slate-400 font-mono">Mostrando 1-25 de 278 productos</span>
+                        <div class="flex items-center gap-1.5 font-mono">
+                            <button onclick="changeProdPage(-1)" id="btn-prod-prev" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Anterior</button>
+                            <span id="prod-page-current" class="px-3 py-1 font-bold text-amber-400 bg-slate-900 rounded border border-slate-800">Pág. 1 / 12</span>
+                            <button onclick="changeProdPage(1)" id="btn-prod-next" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Siguiente</button>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -322,6 +331,15 @@
                             </tbody>
                         </table>
                     </div>
+                    <!-- Barra de Paginación Entradas -->
+                    <div class="p-3 bg-slate-950/80 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span id="ent-pagination-info" class="text-slate-400 font-mono">Mostrando registros</span>
+                        <div class="flex items-center gap-1.5 font-mono">
+                            <button onclick="changeEntPage(-1)" id="btn-ent-prev" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Anterior</button>
+                            <span id="ent-page-current" class="px-3 py-1 font-bold text-sky-400 bg-slate-900 rounded border border-slate-800">Pág. 1 / 1</span>
+                            <button onclick="changeEntPage(1)" id="btn-ent-next" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Siguiente</button>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -358,6 +376,15 @@
                                 <!-- Filas dinámicas -->
                             </tbody>
                         </table>
+                    </div>
+                    <!-- Barra de Paginación Salidas -->
+                    <div class="p-3 bg-slate-950/80 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span id="sal-pagination-info" class="text-slate-400 font-mono">Mostrando registros</span>
+                        <div class="flex items-center gap-1.5 font-mono">
+                            <button onclick="changeSalPage(-1)" id="btn-sal-prev" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Anterior</button>
+                            <span id="sal-page-current" class="px-3 py-1 font-bold text-amber-400 bg-slate-900 rounded border border-slate-800">Pág. 1 / 1</span>
+                            <button onclick="changeSalPage(1)" id="btn-sal-next" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Siguiente</button>
+                        </div>
                     </div>
                 </div>
             </section>

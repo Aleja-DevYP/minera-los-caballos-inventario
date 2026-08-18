@@ -46,8 +46,20 @@ select option {
     color: #F1F5F9;
 }
 
-/* Print Report Styling */
+/* Print Report Styling for Letter Size Sheets (Tamaño Carta) */
+@page {
+    size: letter portrait;
+    margin: 12mm 10mm 15mm 10mm;
+}
+
 @media print {
+    html, body {
+        background: #FFF !important;
+        color: #000 !important;
+        font-size: 9pt !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
     body * {
         visibility: hidden !important;
     }
@@ -55,12 +67,33 @@ select option {
         visibility: visible !important;
     }
     #printable-report {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
         color: #000 !important;
         background: #FFF !important;
         padding: 0 !important;
+    }
+    /* Repetición de Cabeceras en Cada Hoja Tamaño Carta */
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        page-break-inside: auto !important;
+    }
+    thead {
+        display: table-header-group !important; /* Repite cabecera en cada hoja */
+    }
+    tfoot {
+        display: table-footer-group !important;
+    }
+    tr {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+    .report-signatures {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        margin-top: 20px !important;
     }
 }

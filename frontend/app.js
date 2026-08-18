@@ -305,20 +305,43 @@ function renderDashboardCharts(stats) {
     }
 }
 
+let currentProdPage = 1;
+const PRODS_PER_PAGE = 25;
+let filteredProductsCache = [];
+
+let currentEntPage = 1;
+const ENTS_PER_PAGE = 15;
+let entriesCache = [];
+
+let currentSalPage = 1;
+const SALS_PER_PAGE = 15;
+let exitsCache = [];
+
 // -------------------------------------------------------------
-// CATÁLOGO & PRODUCTOS
+// CATÁLOGO & PRODUCTOS (CON PAGINACIÓN)
 // -------------------------------------------------------------
 async function fetchProducts() {
     productsCache = await api('/products');
-    renderProductsTable(productsCache);
+    filteredProductsCache = [...productsCache];
+    currentProdPage = 1;
+    renderProductsTable();
 }
 
-function renderProductsTable(products) {
+function renderProductsTable() {
     const tbody = document.getElementById('products-table-body');
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    products.forEach(p => {
+    const total = filteredProductsCache.length;
+    const totalPages = Math.ceil(total / PRODS_PER_PAGE) || 1;
+    if (currentProdPage > totalPages) currentProdPage = totalPages;
+    if (currentProdPage < 1) currentProdPage = 1;
+
+    const start = (currentProdPage - 1) * PRODS_PER_PAGE;
+    const end = Math.min(start + PRODS_PER_PAGE, total);
+    const pageItems = filteredProductsCache.slice(start, end);
+
+    pageItems.forEach(p => {
         const inv = p.inventario || { stock_actual: 0, stock_minimo: 0, costo_unitario_promedio: 0, costo_total: 0 };
         const isLow = inv.stock_actual <= inv.stock_minimo && inv.stock_actual > 0;
         const isZero = inv.stock_actual === 0;
@@ -345,13 +368,29 @@ function renderProductsTable(products) {
         `;
         tbody.appendChild(tr);
     });
+
+    // Actualizar barra de paginación
+    const infoEl = document.getElementById('prod-pagination-info');
+    const curEl = document.getElementById('prod-page-current');
+    const btnPrev = document.getElementById('btn-prod-prev');
+    const btnNext = document.getElementById('btn-prod-next');
+
+    if (infoEl) infoEl.textContent = total > 0 ? `Mostrando ${start + 1}-${end} de ${total} productos` : 'No se encontraron productos';
+    if (curEl) curEl.textContent = `Pág. ${currentProdPage} / ${totalPages}`;
+    if (btnPrev) btnPrev.disabled = (currentProdPage <= 1);
+    if (btnNext) btnNext.disabled = (currentProdPage >= totalPages);
+}
+
+function changeProdPage(delta) {
+    currentProdPage += delta;
+    renderProductsTable();
 }
 
 function filterProducts() {
     const q = document.getElementById('search-product').value.trim().toLowerCase();
     const catId = document.getElementById('filter-category').value;
 
-    let filtered = productsCache.filter(p => {
+    filteredProductsCache = productsCache.filter(p => {
         const matchQ = p.nombre.toLowerCase().includes(q) || String(p.id).includes(q);
         const matchCat = catId ? p.id_categoria === parseInt(catId) : true;
         const inv = p.inventario || { stock_actual: 0, stock_minimo: 0 };
@@ -359,7 +398,8 @@ function filterProducts() {
         return matchQ && matchCat && matchLow;
     });
 
-    renderProductsTable(filtered);
+    currentProdPage = 1;
+    renderProductsTable();
 }
 
 function toggleOnlyLowStock() {
@@ -396,15 +436,29 @@ async function handleCreateProduct(e) {
 }
 
 // -------------------------------------------------------------
-// VALES DE ENTRADA
+// VALES DE ENTRADA (CON PAGINACIÓN)
 // -------------------------------------------------------------
 async function fetchEntries() {
-    const entries = await api('/entries');
+    entriesCache = await api('/entries');
+    currentEntPage = 1;
+    renderEntriesTable();
+}
+
+function renderEntriesTable() {
     const tbody = document.getElementById('entries-table-body');
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    entries.forEach(ent => {
+    const total = entriesCache.length;
+    const totalPages = Math.ceil(total / ENTS_PER_PAGE) || 1;
+    if (currentEntPage > totalPages) currentEntPage = totalPages;
+    if (currentEntPage < 1) currentEntPage = 1;
+
+    const start = (currentEntPage - 1) * ENTS_PER_PAGE;
+    const end = Math.min(start + ENTS_PER_PAGE, total);
+    const pageItems = entriesCache.slice(start, end);
+
+    pageItems.forEach(ent => {
         const isDirect = ent.tipo_entrada === 'carga_directa';
         const typeBadge = isDirect
             ? '<span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px] whitespace-nowrap">CARGA DIRECTA</span>'
@@ -430,7 +484,23 @@ async function fetchEntries() {
         `;
         tbody.appendChild(tr);
     });
+
+    const infoEl = document.getElementById('ent-pagination-info');
+    const curEl = document.getElementById('ent-page-current');
+    const btnPrev = document.getElementById('btn-ent-prev');
+    const btnNext = document.getElementById('btn-ent-next');
+
+    if (infoEl) infoEl.textContent = total > 0 ? `Mostrando ${start + 1}-${end} de ${total} vales de entrada` : 'No hay vales de entrada';
+    if (curEl) curEl.textContent = `Pág. ${currentEntPage} / ${totalPages}`;
+    if (btnPrev) btnPrev.disabled = (currentEntPage <= 1);
+    if (btnNext) btnNext.disabled = (currentEntPage >= totalPages);
+
     lucide.createIcons();
+}
+
+function changeEntPage(delta) {
+    currentEntPage += delta;
+    renderEntriesTable();
 }
 
 function toggleEntryType(type) {
@@ -533,15 +603,29 @@ async function voidEntry(id) {
 }
 
 // -------------------------------------------------------------
-// VALES DE SALIDA
+// VALES DE SALIDA (CON PAGINACIÓN)
 // -------------------------------------------------------------
 async function fetchExits() {
-    const exits = await api('/exits');
+    exitsCache = await api('/exits');
+    currentSalPage = 1;
+    renderExitsTable();
+}
+
+function renderExitsTable() {
     const tbody = document.getElementById('exits-table-body');
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    exits.forEach(sal => {
+    const total = exitsCache.length;
+    const totalPages = Math.ceil(total / SALS_PER_PAGE) || 1;
+    if (currentSalPage > totalPages) currentSalPage = totalPages;
+    if (currentSalPage < 1) currentSalPage = 1;
+
+    const start = (currentSalPage - 1) * SALS_PER_PAGE;
+    const end = Math.min(start + SALS_PER_PAGE, total);
+    const pageItems = exitsCache.slice(start, end);
+
+    pageItems.forEach(sal => {
         const isVoid = sal.estado === 'anulado';
         const statusBadge = isVoid
             ? '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px] whitespace-nowrap">ANULADO</span>'
@@ -564,7 +648,23 @@ async function fetchExits() {
         `;
         tbody.appendChild(tr);
     });
+
+    const infoEl = document.getElementById('sal-pagination-info');
+    const curEl = document.getElementById('sal-page-current');
+    const btnPrev = document.getElementById('btn-sal-prev');
+    const btnNext = document.getElementById('btn-sal-next');
+
+    if (infoEl) infoEl.textContent = total > 0 ? `Mostrando ${start + 1}-${end} de ${total} vales de salida` : 'No hay vales de salida';
+    if (curEl) curEl.textContent = `Pág. ${currentSalPage} / ${totalPages}`;
+    if (btnPrev) btnPrev.disabled = (currentSalPage <= 1);
+    if (btnNext) btnNext.disabled = (currentSalPage >= totalPages);
+
     lucide.createIcons();
+}
+
+function changeSalPage(delta) {
+    currentSalPage += delta;
+    renderExitsTable();
 }
 
 // -------------------------------------------------------------
