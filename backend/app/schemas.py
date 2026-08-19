@@ -275,6 +275,13 @@ class SalidaResponse(BaseModel):
 class AnulacionRequest(BaseModel):
     motivo_anulacion: str
 
+class TopMaterialValor(BaseModel):
+    nombre: str
+    stock: float
+    umb: str
+    pmp: float
+    valor_total: float
+
 class EstadisticasDashboard(BaseModel):
     total_productos: int
     productos_con_stock: int
@@ -289,3 +296,5 @@ class EstadisticasDashboard(BaseModel):
     entradas_mes_valor: float
     salidas_mes_cantidad: float
     salidas_mes_valor: float
+    top_materiales_valor: List[TopMaterialValor] = []
+

@@ -122,12 +122,19 @@ export interface Exit {
 }
 
 export interface DashboardStats {
-  valor_total_inventario_usd: number;
   total_productos: number;
   productos_con_stock: number;
-  alertas_stock_minimo: number;
+  total_categorias: number;
+  total_proveedores: number;
+  total_personal_autorizado: number;
   total_centros_costo: number;
-  total_personal: number;
+  valor_total_inventario_usd: number;
+  alertas_stock_minimo: number;
+  total_quiebres_stock: number;
+  entradas_mes_cantidad: number;
+  entradas_mes_valor: number;
+  salidas_mes_cantidad: number;
+  salidas_mes_valor: number;
   top_materiales_valor?: Array<{
     nombre: string;
     stock: number;

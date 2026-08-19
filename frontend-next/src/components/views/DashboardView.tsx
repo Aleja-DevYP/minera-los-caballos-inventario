@@ -7,9 +7,14 @@ import {
   Users, 
   Printer, 
   BarChart3, 
-  PieChart as PieIcon 
+  PieChart as PieIcon,
+  Loader2,
+  Building2,
+  TrendingDown,
+  ArrowDownLeft,
+  ArrowUpRight
 } from 'lucide-react';
-import { DashboardStats } from '@/types';
+import { DashboardStats, Exit } from '@/types';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import {
   Chart as ChartJS,
@@ -35,17 +40,39 @@ ChartJS.register(
 
 interface DashboardViewProps {
   stats: DashboardStats | null;
+  exits?: Exit[];
   onPrintReport: (type: 'dashboard') => void;
 }
 
-export const DashboardView: React.FC<DashboardViewProps> = ({ stats, onPrintReport }) => {
-  const topMaterials = stats?.top_materiales_valor || [
-    { nombre: 'CAL HIDRATADA', stock: 16415, umb: 'KG', pmp: 0.31, valor_total: 5088.65 },
-    { nombre: 'DIBK', stock: 112, umb: 'LTS', pmp: 35.00, valor_total: 3920.00 },
-    { nombre: 'CIANURO DE SODIO 98%', stock: 1000, umb: 'KG', pmp: 3.50, valor_total: 3500.00 },
-    { nombre: 'CUERPOS MOLEDORES 2"', stock: 1610, umb: 'KG', pmp: 2.00, valor_total: 3220.00 },
-    { nombre: 'CIANURO DE SODIO', stock: 405, umb: 'KG', pmp: 3.65, valor_total: 1478.25 }
-  ];
+export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [], onPrintReport }) => {
+  if (!stats) {
+    return (
+      <div className="space-y-6">
+        <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800 flex items-center justify-between animate-pulse">
+          <div className="flex items-center gap-3">
+            <Loader2 className="w-5 h-5 text-amber-400 animate-spin" />
+            <div>
+              <h3 className="text-sm font-bold text-white">Sincronizando con Base de Datos en la Nube...</h3>
+              <p className="text-xs text-slate-400">Calculando indicadores financieros y balances en tiempo real</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Skeleton Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="bg-slate-900/80 border border-slate-800 p-5 rounded-2xl animate-pulse space-y-3">
+              <div className="w-8 h-8 rounded-xl bg-slate-800" />
+              <div className="w-24 h-3 bg-slate-800 rounded" />
+              <div className="w-32 h-6 bg-slate-800 rounded" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const topMaterials = stats.top_materiales_valor || [];
 
   const barData = {
     labels: topMaterials.map((m) => m.nombre),
@@ -85,12 +112,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, onPrintRepo
     },
   };
 
+  // Calcular consumos por centro de costo en vivo si hay salidas
+  const ccCounts: Record<string, number> = {};
+  exits.forEach((e) => {
+    if (e.estado !== 'anulado' && e.nombre_centro_costo) {
+      const totalVale = e.detalles?.reduce((acc, d) => acc + (d.costo_total || 0), 0) || 0;
+      ccCounts[e.nombre_centro_costo] = (ccCounts[e.nombre_centro_costo] || 0) + totalVale;
+    }
+  });
+
+  const ccLabels = Object.keys(ccCounts).length > 0 ? Object.keys(ccCounts) : ['Planta Cleibert', 'Jumbo 325', 'Mina Subterránea'];
+  const ccValues = Object.keys(ccCounts).length > 0 ? Object.values(ccCounts) : [0, 0, 0];
+
   const doughnutData = {
-    labels: ['Planta Cleibert', 'Jumbo 325', 'Mina Subterránea', 'Serv. Generales', 'Laboratorio'],
+    labels: ccLabels,
     datasets: [
       {
-        data: [45, 25, 15, 10, 5],
-        backgroundColor: ['#10B981', '#F59E0B', '#0284C7', '#8B5CF6', '#EC4899'],
+        data: ccValues.every(v => v === 0) ? [1] : ccValues,
+        backgroundColor: ['#10B981', '#F59E0B', '#0284C7', '#8B5CF6', '#EC4899', '#64748B'],
         borderColor: '#0F172A',
         borderWidth: 2,
       },
@@ -103,108 +142,136 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, onPrintRepo
     plugins: {
       legend: {
         position: 'bottom' as const,
-        labels: { color: '#94A3B8', font: { size: 10 } },
+        labels: { color: '#94A3B8', boxWidth: 10, font: { size: 11 } },
       },
     },
+    cutout: '70%',
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Top Banner & Report Action */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/60 p-3 sm:p-4 rounded-xl border border-slate-800">
-        <div className="text-xs text-slate-300 font-medium">
-          Resumen Ejecutivo de Gestión, Valuación PMP y Centros de Consumo
+    <div className="space-y-6">
+      {/* Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-4 rounded-xl border border-slate-800 shadow-md">
+        <div>
+          <h3 className="text-sm font-bold text-white">Panel de Control & Indicadores Mineros</h3>
+          <p className="text-xs text-slate-400">Valuación contable al método PMP y auditoría operativa en tiempo real</p>
         </div>
         <button
           onClick={() => onPrintReport('dashboard')}
           className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition-all"
         >
           <Printer className="w-3.5 h-3.5" />
-          <span>Imprimir Reporte General</span>
+          <span>Imprimir Informe Ejecutivo</span>
         </button>
       </div>
 
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* KPI 1 */}
-        <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-xl relative overflow-hidden shadow-lg">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
-            <span>Valor Total Inventario</span>
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Valuación Total */}
+        <div className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl pointer-events-none" />
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-400 font-medium">Valor Total Inventario</span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-bold font-mono text-white">
-            {formatCurrency(stats?.valor_total_inventario_usd || 0)}
+          <div>
+            <h3 className="text-2xl font-extrabold text-white tracking-tight font-mono">
+              {formatCurrency(stats.valor_total_inventario_usd)}
+            </h3>
+            <p className="text-[11px] text-emerald-400 font-medium mt-0.5">Valuado al costo PMP (USD)</p>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1 font-mono">Valuación en tiempo real (USD)</p>
         </div>
 
-        {/* KPI 2 */}
-        <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-xl relative overflow-hidden shadow-lg">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
-            <span>Existencias Físicas</span>
-            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
+        {/* Card 2: Materiales Activos */}
+        <div className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-sky-500/5 rounded-full blur-xl pointer-events-none" />
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-400 font-medium">Materiales con Existencias</span>
+            <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center">
               <Boxes className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-bold font-mono text-white">
-            {stats?.productos_con_stock || 0} / {stats?.total_productos || 278}
+          <div>
+            <h3 className="text-2xl font-extrabold text-white tracking-tight font-mono">
+              {stats.productos_con_stock} <span className="text-sm font-normal text-slate-500">/ {stats.total_productos}</span>
+            </h3>
+            <p className="text-[11px] text-sky-400 font-medium mt-0.5">En {stats.total_categorias} categorías mineras</p>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1 font-mono">Productos con saldo &gt; 0</p>
         </div>
 
-        {/* KPI 3 */}
-        <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-xl relative overflow-hidden shadow-lg">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
-            <span>Alertas de Compra</span>
-            <div className="p-2 rounded-lg bg-red-500/10 text-red-400">
+        {/* Card 3: Alertas de Stock Mínimo */}
+        <div className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-xl pointer-events-none" />
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-400 font-medium">Alertas de Stock Bajo</span>
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-bold font-mono text-red-400">
-            {stats?.alertas_stock_minimo || 0}
+          <div>
+            <h3 className="text-2xl font-extrabold text-amber-400 tracking-tight font-mono">
+              {stats.alertas_stock_minimo}
+            </h3>
+            <p className="text-[11px] text-slate-400 font-medium mt-0.5">Materiales bajo nivel de seguridad</p>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1 font-mono">Stock &le; Mínimo de seguridad</p>
         </div>
 
-        {/* KPI 4 */}
-        <div className="bg-slate-900/80 border border-slate-800 p-4 rounded-xl relative overflow-hidden shadow-lg">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
-            <span>Frentes & Personal</span>
-            <div className="p-2 rounded-lg bg-sky-500/10 text-sky-400">
-              <Users className="w-4 h-4" />
+        {/* Card 4: Frentes & Personal */}
+        <div className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-full blur-xl pointer-events-none" />
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-400 font-medium">Frentes & Personal</span>
+            <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center">
+              <Building2 className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-bold font-mono text-white">
-            {stats?.total_centros_costo || 0} / {stats?.total_personal || 0}
+          <div>
+            <h3 className="text-2xl font-extrabold text-white tracking-tight font-mono">
+              {stats.total_centros_costo} <span className="text-sm font-normal text-slate-500">frentes</span>
+            </h3>
+            <p className="text-[11px] text-purple-400 font-medium mt-0.5">{stats.total_personal_autorizado} trabajadores autorizados</p>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1 font-mono">Áreas activas / Trabajadores</p>
         </div>
       </div>
 
-      {/* Gráficos de Análisis */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-        {/* Gráfico 1 */}
-        <div className="lg:col-span-2 bg-slate-900/80 border border-slate-800 p-4 sm:p-5 rounded-xl">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+      {/* Charts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Top Insumos por Valor */}
+        <div className="lg:col-span-2 bg-slate-900/80 border border-slate-800 p-5 rounded-2xl space-y-4 shadow-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-amber-400" />
-              Top Insumos por Valor Total en Bodega ($ USD)
-            </h3>
+              <h4 className="text-xs font-bold text-white uppercase tracking-tight">
+                Top 5 Insumos con Mayor Inversión / Valoración PMP
+              </h4>
+            </div>
+            <span className="text-[10px] text-slate-400 font-mono">En tiempo real</span>
           </div>
-          <div className="h-64 relative">
-            <Bar data={barData} options={barOptions} />
+          <div className="h-64">
+            {topMaterials.length > 0 ? (
+              <Bar data={barData} options={barOptions} />
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-slate-500">
+                Sin datos suficientes de stock valorado
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Gráfico 2 */}
-        <div className="bg-slate-900/80 border border-slate-800 p-4 sm:p-5 rounded-xl">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2 mb-4">
-            <PieIcon className="w-4 h-4 text-emerald-400" />
-            Consumo por Frente Minero
-          </h3>
-          <div className="h-64 relative flex items-center justify-center">
+        {/* Consumo por Centro de Costo */}
+        <div className="bg-slate-900/80 border border-slate-800 p-5 rounded-2xl space-y-4 shadow-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <PieIcon className="w-4 h-4 text-sky-400" />
+              <h4 className="text-xs font-bold text-white uppercase tracking-tight">
+                Consumo por Frente Minero
+              </h4>
+            </div>
+            <span className="text-[10px] text-slate-400 font-mono">Vales de Salida</span>
+          </div>
+          <div className="h-64 flex items-center justify-center">
             <Doughnut data={doughnutData} options={doughnutOptions} />
           </div>
         </div>

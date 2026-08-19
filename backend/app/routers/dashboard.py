@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 from ..database import get_db
 from ..models import Producto, Inventario, Entrada, DetalleEntrada, Salida, DetalleSalida, Categoria, Proveedor, CentroCosto, PersonalAutorizado
-from ..schemas import EstadisticasDashboard
+from ..schemas import EstadisticasDashboard, TopMaterialValor
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
 
@@ -35,6 +35,26 @@ def obtener_estadisticas(db: Session = Depends(get_db)):
         .filter(Salida.estado == "activo", Salida.fecha >= primer_dia)
         .first()
     )
+
+    # Top 5 materiales en vivo de mayor valor monetario
+    top_rows = (
+        db.query(Producto.nombre, Inventario.stock_actual, Producto.unidad_medida, Inventario.costo_unitario_promedio, Inventario.costo_total)
+        .join(Inventario, Producto.id == Inventario.id_producto)
+        .order_by(Inventario.costo_total.desc())
+        .limit(5)
+        .all()
+    )
+
+    top_materials = [
+        TopMaterialValor(
+            nombre=r[0],
+            stock=round(r[1] or 0.0, 2),
+            umb=r[2] or "UND",
+            pmp=round(r[3] or 0.0, 2),
+            valor_total=round(r[4] or 0.0, 2)
+        )
+        for r in top_rows
+    ]
     
     return EstadisticasDashboard(
         total_productos=tot_prod,
@@ -50,4 +70,5 @@ def obtener_estadisticas(db: Session = Depends(get_db)):
         entradas_mes_valor=round(ent_mes[1] or 0.0, 2),
         salidas_mes_cantidad=round(sal_mes[0] or 0.0, 2),
         salidas_mes_valor=round(sal_mes[1] or 0.0, 2),
+        top_materiales_valor=top_materials
     )

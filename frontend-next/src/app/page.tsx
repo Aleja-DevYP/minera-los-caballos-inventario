@@ -334,7 +334,7 @@ export default function HomePage() {
         {/* Dynamic Views */}
         <main className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
           {currentView === 'dashboard' && (
-            <DashboardView stats={stats} onPrintReport={handleOpenPrintReport} />
+            <DashboardView stats={stats} exits={exits} onPrintReport={handleOpenPrintReport} />
           )}
           {currentView === 'inventory' && (
             <InventoryView
