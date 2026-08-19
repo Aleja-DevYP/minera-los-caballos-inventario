@@ -308,6 +308,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
               </h4>
             </div>
             <span className="text-[10px] text-slate-400 font-mono">Vales de Salida</span>
+          </div>
           <div className="h-64 flex items-center justify-center">
             {hasChartData ? (
               <Doughnut data={doughnutData} options={doughnutOptions} />
