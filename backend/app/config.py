@@ -14,10 +14,11 @@ class Settings(BaseSettings):
     # Nombre del proyecto, usado solo con fines informativos (logs/Swagger).
     PROJECT_NAME: str = "Sistema de Inventario - Minera Los Caballos"
 
-    # Cadena de conexión a la base de datos.
-    # En desarrollo se usa SQLite local; en Render llega la URL de PostgreSQL
-    # mediante la variable de entorno DATABASE_URL.
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./inventario_minero.db")
+    # Cadena de conexión a la base de datos PostgreSQL en Supabase.
+    DATABASE_URL: str = os.getenv(
+        "DATABASE_URL",
+        "postgresql://user:password@localhost:5432/inventario"
+    )
 
     # Clave secreta para firmar los tokens JWT.
     # IMPORTANTE: el valor por defecto es solo para desarrollo local.

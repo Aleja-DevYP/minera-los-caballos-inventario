@@ -24,7 +24,12 @@ if "sqlite" in db_url:
     connect_args = {"check_same_thread": False}
 
 # Motor y sesión: cada petición abre/cierra su propia sesión (ver get_db).
-engine = create_engine(db_url, connect_args=connect_args)
+engine = create_engine(
+    db_url,
+    connect_args=connect_args,
+    pool_pre_ping=True,
+    pool_recycle=300
+)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # Clase base de los modelos ORM (users, products, movements, etc.).
