@@ -112,24 +112,50 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
     },
   };
 
-  // Calcular consumos por centro de costo en vivo si hay salidas
-  const ccCounts: Record<string, number> = {};
+  // Calcular consumos por centro de costo en vivo agrupando únicamente frentes activos
+  const ccCounts: Record<string, { monto: number; vales: number }> = {};
   exits.forEach((e) => {
     if (e.estado !== 'anulado' && e.nombre_centro_costo) {
       const totalVale = e.detalles?.reduce((acc, d) => acc + (d.costo_total || 0), 0) || 0;
-      ccCounts[e.nombre_centro_costo] = (ccCounts[e.nombre_centro_costo] || 0) + totalVale;
+      if (!ccCounts[e.nombre_centro_costo]) {
+        ccCounts[e.nombre_centro_costo] = { monto: 0, vales: 0 };
+      }
+      ccCounts[e.nombre_centro_costo].monto += totalVale;
+      ccCounts[e.nombre_centro_costo].vales += 1;
     }
   });
 
-  const ccLabels = Object.keys(ccCounts).length > 0 ? Object.keys(ccCounts) : ['Planta Cleibert', 'Jumbo 325', 'Mina Subterránea'];
-  const ccValues = Object.keys(ccCounts).length > 0 ? Object.values(ccCounts) : [0, 0, 0];
+  // Filtrar solo frentes con movimientos y ordenar de mayor a menor
+  const sortedCC = Object.entries(ccCounts)
+    .filter(([_, data]) => data.monto > 0 || data.vales > 0)
+    .sort((a, b) => (b[1].monto || b[1].vales) - (a[1].monto || a[1].vales));
+
+  const hasMonetaryValue = sortedCC.some(([_, d]) => d.monto > 0);
+  let displayLabels: string[] = [];
+  let displayValues: number[] = [];
+  const palette = ['#0284C7', '#F59E0B', '#10B981', '#8B5CF6', '#EC4899', '#64748B'];
+
+  if (sortedCC.length > 0) {
+    if (sortedCC.length <= 5) {
+      displayLabels = sortedCC.map(([name]) => name);
+      displayValues = sortedCC.map(([_, d]) => (hasMonetaryValue ? d.monto : d.vales));
+    } else {
+      const top4 = sortedCC.slice(0, 4);
+      const rest = sortedCC.slice(4);
+      displayLabels = [...top4.map(([name]) => name), 'Otros Frentes'];
+      const restSum = rest.reduce((acc, [_, d]) => acc + (hasMonetaryValue ? d.monto : d.vales), 0);
+      displayValues = [...top4.map(([_, d]) => (hasMonetaryValue ? d.monto : d.vales)), restSum];
+    }
+  }
+
+  const hasChartData = displayValues.length > 0 && displayValues.some((v) => v > 0);
 
   const doughnutData = {
-    labels: ccLabels,
+    labels: displayLabels,
     datasets: [
       {
-        data: ccValues.every(v => v === 0) ? [1] : ccValues,
-        backgroundColor: ['#10B981', '#F59E0B', '#0284C7', '#8B5CF6', '#EC4899', '#64748B'],
+        data: displayValues,
+        backgroundColor: palette.slice(0, displayLabels.length),
         borderColor: '#0F172A',
         borderWidth: 2,
       },
@@ -142,10 +168,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
     plugins: {
       legend: {
         position: 'bottom' as const,
-        labels: { color: '#94A3B8', boxWidth: 10, font: { size: 11 } },
+        labels: { color: '#94A3B8', boxWidth: 10, font: { size: 10 }, padding: 8 },
+      },
+      tooltip: {
+        callbacks: {
+          label: (context: any) => {
+            const val = context.raw || 0;
+            const total = context.dataset.data.reduce((a: number, b: number) => a + b, 0);
+            const pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0';
+            return hasMonetaryValue
+              ? ` ${context.label}: $${val.toLocaleString('en-US', { minimumFractionDigits: 2 })} USD (${pct}%)`
+              : ` ${context.label}: ${val} vales (${pct}%)`;
+          },
+        },
       },
     },
-    cutout: '70%',
+    cutout: '68%',
   };
 
   return (
@@ -270,9 +308,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
               </h4>
             </div>
             <span className="text-[10px] text-slate-400 font-mono">Vales de Salida</span>
-          </div>
           <div className="h-64 flex items-center justify-center">
-            <Doughnut data={doughnutData} options={doughnutOptions} />
+            {hasChartData ? (
+              <Doughnut data={doughnutData} options={doughnutOptions} />
+            ) : (
+              <div className="text-center p-4 space-y-2">
+                <PieIcon className="w-8 h-8 text-slate-600 mx-auto" />
+                <p className="text-xs text-slate-400 font-medium">Sin consumos valorados en salidas aún</p>
+                <p className="text-[10px] text-slate-500 max-w-[200px] mx-auto">
+                  La gráfica se generará automáticamente al registrar vales de salida a los frentes mineros.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
