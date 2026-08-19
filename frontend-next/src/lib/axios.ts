@@ -13,6 +13,7 @@ export const getApiBaseUrl = () => {
 };
 
 export const apiClient = axios.create({
+  timeout: 60000, // 60 segundos para permitir el arranque en frío (spin-up) de Render
   headers: {
     'Content-Type': 'application/json',
   },
