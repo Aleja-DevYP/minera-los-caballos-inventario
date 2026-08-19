@@ -53,6 +53,15 @@ export default function HomePage() {
   const [showSupplierModal, setShowSupplierModal] = useState(false);
   const [showPersonnelModal, setShowPersonnelModal] = useState(false);
   const [printReportType, setPrintReportType] = useState<'inventory' | 'entries' | 'exits' | 'dashboard' | null>(null);
+  const [printReportOptions, setPrintReportOptions] = useState<{ categoryId?: string; onlyLowStock?: boolean }>({});
+
+  const handleOpenPrintReport = (
+    type: 'inventory' | 'entries' | 'exits' | 'dashboard',
+    options?: { categoryId?: string; onlyLowStock?: boolean }
+  ) => {
+    setPrintReportOptions(options || {});
+    setPrintReportType(type);
+  };
 
   // Toast State
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -284,14 +293,14 @@ export default function HomePage() {
         {/* Dynamic Views */}
         <main className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
           {currentView === 'dashboard' && (
-            <DashboardView stats={stats} onPrintReport={setPrintReportType} />
+            <DashboardView stats={stats} onPrintReport={handleOpenPrintReport} />
           )}
           {currentView === 'inventory' && (
             <InventoryView
               products={products}
               categories={categories}
               onOpenCreateModal={() => setShowProductModal(true)}
-              onPrintReport={setPrintReportType}
+              onPrintReport={handleOpenPrintReport}
             />
           )}
           {currentView === 'entries' && (
@@ -299,7 +308,7 @@ export default function HomePage() {
               entries={entries}
               onOpenCreateModal={() => setShowEntryModal(true)}
               onVoidEntry={handleVoidEntry}
-              onPrintReport={setPrintReportType}
+              onPrintReport={handleOpenPrintReport}
             />
           )}
           {currentView === 'exits' && (
@@ -307,7 +316,7 @@ export default function HomePage() {
               exits={exits}
               onOpenCreateModal={() => setShowExitModal(true)}
               onVoidExit={handleVoidExit}
-              onPrintReport={setPrintReportType}
+              onPrintReport={handleOpenPrintReport}
             />
           )}
           {currentView === 'suppliers' && (
@@ -370,6 +379,9 @@ export default function HomePage() {
         entries={entries}
         exits={exits}
         stats={stats}
+        categories={categories}
+        initialCategory={printReportOptions.categoryId}
+        initialLowStock={printReportOptions.onlyLowStock}
         userFullName={currentUser?.nombre_completo}
       />
 

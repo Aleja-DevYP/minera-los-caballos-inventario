@@ -15,7 +15,7 @@ interface InventoryViewProps {
   products: Product[];
   categories: Category[];
   onOpenCreateModal: () => void;
-  onPrintReport: (type: 'inventory') => void;
+  onPrintReport: (type: 'inventory', options?: { categoryId?: string; onlyLowStock?: boolean }) => void;
 }
 
 const ITEMS_PER_PAGE = 25;
@@ -90,13 +90,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
         {/* Fila 2: Botones de Acción */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
-          <div className="flex items-center gap-2 flex-1 sm:flex-none">
+          <div className="flex flex-wrap items-center gap-2 flex-1 sm:flex-none">
             <button
               onClick={() => {
                 setOnlyLowStock(!onlyLowStock);
                 setCurrentPage(1);
               }}
-              className={`flex-1 sm:flex-none justify-center px-3 py-2 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1.5 ${
+              className={`px-3 py-2 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1.5 ${
                 onlyLowStock
                   ? 'bg-red-500/20 text-red-400 border-red-500/40'
                   : 'border-slate-800 text-slate-400 hover:text-red-400'
@@ -106,16 +106,25 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               <span>Solo Stock Bajo</span>
             </button>
             <button
-              onClick={() => onPrintReport('inventory')}
-              className="flex-1 sm:flex-none justify-center px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 shadow"
+              onClick={() => onPrintReport('inventory', { categoryId: categoryFilter, onlyLowStock })}
+              className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 shadow transition-all"
+              title="Imprimir reporte con los filtros actuales"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Imprimir Inventario</span>
+              <span>Imprimir Reporte</span>
+            </button>
+            <button
+              onClick={() => onPrintReport('inventory', { categoryId: categoryFilter, onlyLowStock: true })}
+              className="px-3 py-2 rounded-lg bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/60 text-xs font-semibold flex items-center gap-1.5 shadow transition-all"
+              title="Generar informe directo de alerta de reabastecimiento y stock crítico"
+            >
+              <AlertCircle className="w-3.5 h-3.5 text-red-400" />
+              <span>Reporte Stock Bajo (PDF)</span>
             </button>
           </div>
           <button
             onClick={onOpenCreateModal}
-            className="flex-1 sm:flex-none justify-center px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-600/20"
+            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-600/20"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nuevo Producto</span>
