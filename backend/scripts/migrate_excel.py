@@ -32,7 +32,67 @@ def migrar_excel_completo():
     
     try:
         wb = openpyxl.load_workbook(EXCEL_PATH, data_only=True)
-        
+
+        # 0. Asegurar categorías y unidades maestras por defecto
+        default_cats = [
+            ("INSUMOS PRODUCTIVOS", "Químicos, reactivos y agentes de beneficio minero"),
+            ("EQUIPOS DE PROTECCION PERSONAL", "EPP y seguridad industrial"),
+            ("REPUESTOS MECANICOS", "Rodamientos, bandas, correas, válvulas y repuestos"),
+            ("COMBUSTIBLES Y LUBRICANTES", "Gasoil, lubricantes, grasas y aceites"),
+            ("HERRAMIENTAS Y FERRETERIA", "Discos de corte, electrodos, tornillería y ferretería"),
+            ("MATERIALES ELECTRICOS", "Cables, breakers, contactores e iluminación"),
+            ("LABORATORIO Y ENSAYE", "Crisoles, copelas, fundentes e insumos de ensaye")
+        ]
+        for cname, cdesc in default_cats:
+            if not db.query(Categoria).filter(Categoria.nombre == cname).first():
+                db.add(Categoria(nombre=cname, descripcion=cdesc, activo=True))
+
+        default_umbs = [
+            ("KILOGRAMO", "KG"),
+            ("LITRO", "LTS"),
+            ("UNIDAD", "UND"),
+            ("METRO", "MTS"),
+            ("PAR", "PAR"),
+            ("SACO", "SC"),
+            ("TAMBOR", "TMB"),
+            ("PAQUETE", "PQT"),
+            ("ROLLO", "RLL"),
+            ("CAJA", "CJ")
+        ]
+        for uname, uabrv in default_umbs:
+            if not db.query(UnidadMedida).filter(UnidadMedida.abreviatura == uabrv).first():
+                db.add(UnidadMedida(nombre=uname, abreviatura=uabrv, activo=True))
+
+        # Centros de Costo por defecto
+        default_ccs = [
+            ("PLANTA CLEIBERT", "Planta Principal de Procesamiento"),
+            ("JUMBO 325", "Frente de Perforación Mecanizada"),
+            ("MINA SUBTERRÁNEA", "Nivel -50 Galería Central"),
+            ("SERVICIOS GENERALES", "Mantenimiento, Taller y Campamento"),
+            ("LABORATORIO QUÍMICO", "Análisis Metalúrgico y Ensayos")
+        ]
+        cc_map = {}
+        for ccname, ccdesc in default_ccs:
+            cc = db.query(CentroCosto).filter(CentroCosto.nombre == ccname).first()
+            if not cc:
+                cc = CentroCosto(nombre=ccname, descripcion=ccdesc, activo=True)
+                db.add(cc)
+                db.flush()
+            cc_map[ccname] = cc.id
+        db.commit()
+
+        # Personal Autorizado por defecto
+        default_pers = [
+            ("V-14555666", "GUERRA", "SUPERVISOR DE GUARDIA", cc_map.get("PLANTA CLEIBERT")),
+            ("V-18999888", "CLEIBERT", "OPERADOR DE PLANTA", cc_map.get("PLANTA CLEIBERT")),
+            ("V-20111222", "JOSE BRITO", "JEFE DE ALMACEN", cc_map.get("SERVICIOS GENERALES")),
+            ("V-22333444", "CARLOS ZORRILLA", "ADMINISTRADOR GENERAL", cc_map.get("SERVICIOS GENERALES"))
+        ]
+        for ced, nom, carg, idcc in default_pers:
+            if not db.query(PersonalAutorizado).filter(PersonalAutorizado.cedula == ced).first():
+                db.add(PersonalAutorizado(cedula=ced, nombre_completo=nom, cargo=carg, id_centro_costo=idcc, activo=True))
+        db.commit()
+
         # Cache de Tablas Maestras
         cats_cache = {c.nombre.upper(): c.id for c in db.query(Categoria).all()}
         umbs_cache = {u.abreviatura.upper(): u.id for u in db.query(UnidadMedida).all()}
