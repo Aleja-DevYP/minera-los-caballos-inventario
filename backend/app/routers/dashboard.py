@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from ..database import get_db
-from ..models import Producto, Inventario, Entrada, DetalleEntrada, Salida, DetalleSalida, Categoria, Proveedor, CentroCosto, PersonalAutorizado
+from ..models import Producto, Inventario, Entrada, DetalleEntrada, Salida, DetalleSalida, Categoria, Proveedor, CentroCosto, PersonalAutorizado, UnidadMedida
 from ..schemas import EstadisticasDashboard, TopMaterialValor
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
@@ -38,8 +38,15 @@ def obtener_estadisticas(db: Session = Depends(get_db)):
 
     # Top 5 materiales en vivo de mayor valor monetario
     top_rows = (
-        db.query(Producto.nombre, Inventario.stock_actual, Producto.unidad_medida, Inventario.costo_unitario_promedio, Inventario.costo_total)
+        db.query(
+            Producto.nombre,
+            Inventario.stock_actual,
+            UnidadMedida.abreviatura,
+            Inventario.costo_unitario_promedio,
+            Inventario.costo_total
+        )
         .join(Inventario, Producto.id == Inventario.id_producto)
+        .outerjoin(UnidadMedida, Producto.id_unidad_medida == UnidadMedida.id)
         .order_by(Inventario.costo_total.desc())
         .limit(5)
         .all()
@@ -47,11 +54,11 @@ def obtener_estadisticas(db: Session = Depends(get_db)):
 
     top_materials = [
         TopMaterialValor(
-            nombre=r[0],
-            stock=round(r[1] or 0.0, 2),
-            umb=r[2] or "UND",
-            pmp=round(r[3] or 0.0, 2),
-            valor_total=round(r[4] or 0.0, 2)
+            nombre=str(r[0]),
+            stock=round(float(r[1] or 0.0), 2),
+            umb=str(r[2] or "UND"),
+            pmp=round(float(r[3] or 0.0), 2),
+            valor_total=round(float(r[4] or 0.0), 2)
         )
         for r in top_rows
     ]
