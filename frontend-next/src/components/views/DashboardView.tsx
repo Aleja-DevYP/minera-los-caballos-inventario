@@ -12,7 +12,13 @@ import {
   Building2,
   TrendingDown,
   ArrowDownLeft,
-  ArrowUpRight
+  ArrowUpRight,
+  Plus,
+  Truck,
+  ArrowRight,
+  Sparkles,
+  ClipboardList,
+  ChevronRight
 } from 'lucide-react';
 import { DashboardStats, Exit } from '@/types';
 import { formatCurrency, formatNumber } from '@/lib/utils';
@@ -41,10 +47,22 @@ ChartJS.register(
 interface DashboardViewProps {
   stats: DashboardStats | null;
   exits?: Exit[];
-  onPrintReport: (type: 'dashboard') => void;
+  onNavigate: (view: string) => void;
+  onOpenProductModal: () => void;
+  onOpenEntryModal: () => void;
+  onOpenExitModal: () => void;
+  onPrintReport: (type: 'inventory' | 'entries' | 'exits' | 'dashboard', options?: { categoryId?: string; onlyLowStock?: boolean }) => void;
 }
 
-export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [], onPrintReport }) => {
+export const DashboardView: React.FC<DashboardViewProps> = ({ 
+  stats, 
+  exits = [], 
+  onNavigate,
+  onOpenProductModal,
+  onOpenEntryModal,
+  onOpenExitModal,
+  onPrintReport 
+}) => {
   if (!stats) {
     return (
       <div className="space-y-6">
@@ -191,26 +209,112 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-4 rounded-xl border border-slate-800 shadow-md">
         <div>
-          <h3 className="text-sm font-bold text-white">Panel de Control & Indicadores Mineros</h3>
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <span>Panel de Control & Indicadores Mineros</span>
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-mono font-bold border border-emerald-500/20">
+              LIVE
+            </span>
+          </h3>
           <p className="text-xs text-slate-400">Valuación contable al método PMP y auditoría operativa en tiempo real</p>
         </div>
-        <button
-          onClick={() => onPrintReport('dashboard')}
-          className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition-all"
-        >
-          <Printer className="w-3.5 h-3.5" />
-          <span>Imprimir Informe Ejecutivo</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => onPrintReport('dashboard')}
+            className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition-all cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Imprimir Informe Ejecutivo</span>
+          </button>
+        </div>
       </div>
 
-      {/* KPI Cards */}
+      {/* Barra de Accesos Directos Operativos Rápidos */}
+      <div className="bg-slate-900/80 border border-slate-800/80 p-3.5 sm:p-4 rounded-2xl shadow-lg space-y-2.5">
+        <div className="flex items-center justify-between text-xs text-slate-400 font-medium">
+          <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-300 text-[11px]">
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span>Accesos Directos Operativos</span>
+          </span>
+          <span className="text-[10px] text-slate-500">Acciones rápidas de 1 clic</span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
+          <button
+            onClick={onOpenEntryModal}
+            className="p-2.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 hover:border-sky-500/60 text-sky-300 flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-semibold shadow-sm group cursor-pointer"
+          >
+            <div className="p-1.5 rounded-lg bg-sky-500/20 text-sky-400 group-hover:scale-110 transition-transform">
+              <ArrowDownLeft className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] text-center text-white">+ Entrada / Compra</span>
+          </button>
+
+          <button
+            onClick={onOpenExitModal}
+            className="p-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-500/60 text-amber-300 flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-semibold shadow-sm group cursor-pointer"
+          >
+            <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 group-hover:scale-110 transition-transform">
+              <ArrowUpRight className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] text-center text-white">+ Despacho / Salida</span>
+          </button>
+
+          <button
+            onClick={onOpenProductModal}
+            className="p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 hover:border-emerald-500/60 text-emerald-300 flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-semibold shadow-sm group cursor-pointer"
+          >
+            <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 group-hover:scale-110 transition-transform">
+              <Plus className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] text-center text-white">+ Nuevo Material</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('inventory')}
+            className="p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700 hover:border-slate-600 text-slate-300 flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-semibold shadow-sm group cursor-pointer"
+          >
+            <div className="p-1.5 rounded-lg bg-slate-700/60 text-slate-300 group-hover:scale-110 transition-transform">
+              <Boxes className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] text-center text-white">Inventario General</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('cost-centers')}
+            className="p-2.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 hover:border-purple-500/60 text-purple-300 flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-semibold shadow-sm group cursor-pointer"
+          >
+            <div className="p-1.5 rounded-lg bg-purple-500/20 text-purple-400 group-hover:scale-110 transition-transform">
+              <Building2 className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] text-center text-white">Centros de Costo</span>
+          </button>
+
+          <button
+            onClick={() => onPrintReport('inventory', { onlyLowStock: true })}
+            className="p-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/60 text-red-300 flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-semibold shadow-sm group cursor-pointer"
+          >
+            <div className="p-1.5 rounded-lg bg-red-500/20 text-red-400 group-hover:scale-110 transition-transform">
+              <AlertTriangle className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] text-center text-white">Reporte Stock Bajo</span>
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Cards Interactivos con Acceso Directo */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Valuación Total */}
-        <div className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden">
+        {/* Card 1: Valuación Total -> Click lleva a Inventario */}
+        <div 
+          onClick={() => onNavigate('inventory')}
+          className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 hover:border-emerald-500/50 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden transition-all hover:scale-[1.01] cursor-pointer group"
+          title="Ver inventario valorado completo"
+        >
           <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl pointer-events-none" />
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Valor Total Inventario</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+            <span className="text-xs text-slate-400 font-medium group-hover:text-emerald-400 transition-colors">
+              Valor Total Inventario
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
@@ -218,16 +322,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
             <h3 className="text-2xl font-extrabold text-white tracking-tight font-mono">
               {formatCurrency(stats.valor_total_inventario_usd)}
             </h3>
-            <p className="text-[11px] text-emerald-400 font-medium mt-0.5">Valuado al costo PMP (USD)</p>
+            <div className="flex items-center justify-between mt-1 text-[11px]">
+              <span className="text-emerald-400 font-medium">Valuado al costo PMP (USD)</span>
+              <span className="text-slate-500 group-hover:text-emerald-400 flex items-center gap-0.5 transition-colors font-medium">
+                <span>Ver todo</span>
+                <ChevronRight className="w-3 h-3" />
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Card 2: Materiales Activos */}
-        <div className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden">
+        {/* Card 2: Materiales Activos -> Click lleva a Inventario */}
+        <div 
+          onClick={() => onNavigate('inventory')}
+          className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 hover:border-sky-500/50 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden transition-all hover:scale-[1.01] cursor-pointer group"
+          title="Ver catálogo de 278 materiales"
+        >
           <div className="absolute top-0 right-0 w-24 h-24 bg-sky-500/5 rounded-full blur-xl pointer-events-none" />
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Materiales con Existencias</span>
-            <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center">
+            <span className="text-xs text-slate-400 font-medium group-hover:text-sky-400 transition-colors">
+              Materiales con Existencias
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center group-hover:bg-sky-500 group-hover:text-slate-950 transition-colors">
               <Boxes className="w-4 h-4" />
             </div>
           </div>
@@ -235,16 +351,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
             <h3 className="text-2xl font-extrabold text-white tracking-tight font-mono">
               {stats.productos_con_stock} <span className="text-sm font-normal text-slate-500">/ {stats.total_productos}</span>
             </h3>
-            <p className="text-[11px] text-sky-400 font-medium mt-0.5">En {stats.total_categorias} categorías mineras</p>
+            <div className="flex items-center justify-between mt-1 text-[11px]">
+              <span className="text-sky-400 font-medium">En {stats.total_categorias} categorías mineras</span>
+              <span className="text-slate-500 group-hover:text-sky-400 flex items-center gap-0.5 transition-colors font-medium">
+                <span>Catálogo</span>
+                <ChevronRight className="w-3 h-3" />
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Card 3: Alertas de Stock Mínimo */}
-        <div className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden">
+        {/* Card 3: Alertas de Stock Mínimo -> Click abre Reporte de Stock Bajo */}
+        <div 
+          onClick={() => onPrintReport('inventory', { onlyLowStock: true })}
+          className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 hover:border-amber-500/50 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden transition-all hover:scale-[1.01] cursor-pointer group"
+          title="Generar reporte de déficit y reposición urgente"
+        >
           <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-xl pointer-events-none" />
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Alertas de Stock Bajo</span>
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
+            <span className="text-xs text-slate-400 font-medium group-hover:text-amber-400 transition-colors">
+              Alertas de Stock Bajo
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center group-hover:bg-amber-500 group-hover:text-slate-950 transition-colors">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
@@ -252,16 +380,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
             <h3 className="text-2xl font-extrabold text-amber-400 tracking-tight font-mono">
               {stats.alertas_stock_minimo}
             </h3>
-            <p className="text-[11px] text-slate-400 font-medium mt-0.5">Materiales bajo nivel de seguridad</p>
+            <div className="flex items-center justify-between mt-1 text-[11px]">
+              <span className="text-slate-400 font-medium">Bajo stock de seguridad</span>
+              <span className="text-amber-400 flex items-center gap-0.5 font-medium underline underline-offset-2">
+                <span>PDF Déficit</span>
+                <ChevronRight className="w-3 h-3" />
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Card 4: Frentes & Personal */}
-        <div className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden">
+        {/* Card 4: Frentes & Personal -> Click lleva a Centros de Costo */}
+        <div 
+          onClick={() => onNavigate('cost-centers')}
+          className="bg-gradient-to-b from-slate-900 to-slate-900/80 border border-slate-800/80 hover:border-purple-500/50 p-5 rounded-2xl space-y-3 shadow-lg relative overflow-hidden transition-all hover:scale-[1.01] cursor-pointer group"
+          title="Administrar centros de costo y frentes mineros"
+        >
           <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-full blur-xl pointer-events-none" />
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Frentes & Personal</span>
-            <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center">
+            <span className="text-xs text-slate-400 font-medium group-hover:text-purple-400 transition-colors">
+              Frentes & Personal
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center group-hover:bg-purple-500 group-hover:text-slate-950 transition-colors">
               <Building2 className="w-4 h-4" />
             </div>
           </div>
@@ -269,7 +409,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
             <h3 className="text-2xl font-extrabold text-white tracking-tight font-mono">
               {stats.total_centros_costo} <span className="text-sm font-normal text-slate-500">frentes</span>
             </h3>
-            <p className="text-[11px] text-purple-400 font-medium mt-0.5">{stats.total_personal_autorizado} trabajadores autorizados</p>
+            <div className="flex items-center justify-between mt-1 text-[11px]">
+              <span className="text-purple-400 font-medium">{stats.total_personal_autorizado} trabajadores autorizados</span>
+              <span className="text-slate-500 group-hover:text-purple-400 flex items-center gap-0.5 transition-colors font-medium">
+                <span>Frentes</span>
+                <ChevronRight className="w-3 h-3" />
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -285,7 +431,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
                 Top 5 Insumos con Mayor Inversión / Valoración PMP
               </h4>
             </div>
-            <span className="text-[10px] text-slate-400 font-mono">En tiempo real</span>
+            <button
+              onClick={() => onNavigate('inventory')}
+              className="text-[10px] text-amber-400 hover:text-amber-300 font-mono flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <span>Ver catálogo completo</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
           </div>
           <div className="h-64">
             {topMaterials.length > 0 ? (
@@ -307,7 +459,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ stats, exits = [],
                 Consumo por Frente Minero
               </h4>
             </div>
-            <span className="text-[10px] text-slate-400 font-mono">Vales de Salida</span>
+            <button
+              onClick={() => onNavigate('exits')}
+              className="text-[10px] text-sky-400 hover:text-sky-300 font-mono flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <span>Ver vales</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
           </div>
           <div className="h-64 flex items-center justify-center">
             {hasChartData ? (
