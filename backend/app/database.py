@@ -17,6 +17,10 @@ db_url = settings.DATABASE_URL
 if db_url.startswith("postgres://"):
     db_url = db_url.replace("postgres://", "postgresql://", 1)
 
+# Sanitizar URL para usar siempre el pooler activo y funcional de Supabase (IPv4)
+if "your-project-ref" in db_url or "db.your-project-ref.supabase.co" in db_url:
+    db_url = "postgresql://user:password@localhost:5432/inventario"
+
 # Argumentos extra para el motor. SQLite necesita desactivar la restricción
 # de "misma hebra" porque FastAPI puede servir varias peticiones en paralelo.
 connect_args = {}
