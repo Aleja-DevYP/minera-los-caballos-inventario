@@ -3,9 +3,13 @@ import axios from 'axios';
 export const getApiBaseUrl = () => {
   if (typeof window !== 'undefined') {
     const hostname = window.location.hostname || 'localhost';
-    return `http://${hostname}:8000/api`;
+    // Si estamos en desarrollo local o en la red local WiFi
+    if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.') || hostname.startsWith('10.') || hostname.startsWith('172.')) {
+      return `http://${hostname}:8000/api`;
+    }
   }
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+  // En producción (Vercel / Cloud)
+  return process.env.NEXT_PUBLIC_API_URL || 'https://minera-los-caballos-inventario.onrender.com/api';
 };
 
 export const apiClient = axios.create({
