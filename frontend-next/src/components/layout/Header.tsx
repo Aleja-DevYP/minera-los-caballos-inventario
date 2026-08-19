@@ -17,7 +17,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const titles: Record<string, string> = {
     dashboard: 'Dashboard General',
-    inventory: 'Catálogo de Productos',
+    inventory: 'Inventario General & Stock',
     entries: 'Vales de Entrada',
     exits: 'Vales de Salida',
     suppliers: 'Directorio de Proveedores',

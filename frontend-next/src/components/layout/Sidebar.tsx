@@ -32,7 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const navItems = [
     { id: 'dashboard', label: 'Dashboard General', icon: LayoutDashboard },
-    { id: 'inventory', label: 'Catálogo & Stock PMP', icon: Package },
+    { id: 'inventory', label: 'Inventario General', icon: Package },
     { id: 'entries', label: 'Vales de Entrada', icon: ArrowDownLeft },
     { id: 'exits', label: 'Vales de Salida', icon: ArrowUpRight },
     { id: 'suppliers', label: 'Proveedores', icon: Truck },
