@@ -20,6 +20,7 @@ export const Header: React.FC<HeaderProps> = ({
     inventory: 'Inventario General & Stock',
     entries: 'Vales de Entrada',
     exits: 'Vales de Salida',
+    'cost-centers': 'Centros de Costo & Frentes Mineros',
     suppliers: 'Directorio de Proveedores',
     personnel: 'Personal Autorizado'
   };

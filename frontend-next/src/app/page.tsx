@@ -19,12 +19,14 @@ import { DashboardView } from '@/components/views/DashboardView';
 import { InventoryView } from '@/components/views/InventoryView';
 import { EntriesView } from '@/components/views/EntriesView';
 import { ExitsView } from '@/components/views/ExitsView';
+import { CostCentersView } from '@/components/views/CostCentersView';
 import { SuppliersView } from '@/components/views/SuppliersView';
 import { PersonnelView } from '@/components/views/PersonnelView';
 import { LoginModal } from '@/components/modals/LoginModal';
 import { ProductModal } from '@/components/modals/ProductModal';
 import { EntryModal } from '@/components/modals/EntryModal';
 import { ExitModal } from '@/components/modals/ExitModal';
+import { CostCenterModal } from '@/components/modals/CostCenterModal';
 import { SupplierModal } from '@/components/modals/SupplierModal';
 import { PersonnelModal } from '@/components/modals/PersonnelModal';
 import { PrintReportModal } from '@/components/modals/PrintReportModal';
@@ -50,6 +52,8 @@ export default function HomePage() {
   const [showProductModal, setShowProductModal] = useState(false);
   const [showEntryModal, setShowEntryModal] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
+  const [showCostCenterModal, setShowCostCenterModal] = useState(false);
+  const [costCenterToEdit, setCostCenterToEdit] = useState<CostCenter | null>(null);
   const [showSupplierModal, setShowSupplierModal] = useState(false);
   const [showPersonnelModal, setShowPersonnelModal] = useState(false);
   const [printReportType, setPrintReportType] = useState<'inventory' | 'entries' | 'exits' | 'dashboard' | null>(null);
@@ -112,9 +116,10 @@ export default function HomePage() {
       setStats(statRes.data);
       setIsLoggedIn(true);
     } catch (err: any) {
-      console.error('Error fetching data with Axios:', err);
-      if (err.message && err.message.toLowerCase().includes('unauthorized')) {
+      if (err.response?.status === 401) {
         setIsLoggedIn(false);
+      } else {
+        showToast('Error al sincronizar datos con el servidor', 'error');
       }
     }
   }, []);
@@ -122,19 +127,10 @@ export default function HomePage() {
   useEffect(() => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('minera_token') : null;
     if (token) {
-      setIsLoggedIn(true);
       loadAllData();
     } else {
       setIsLoggedIn(false);
     }
-
-    const handleUnauthorized = () => {
-      setIsLoggedIn(false);
-      showToast('Sesión expirada. Por favor inicie sesión nuevamente.', 'error');
-    };
-
-    window.addEventListener('auth-unauthorized', handleUnauthorized);
-    return () => window.removeEventListener('auth-unauthorized', handleUnauthorized);
   }, [loadAllData]);
 
   // Auth Handlers
@@ -143,33 +139,33 @@ export default function HomePage() {
       const form = new URLSearchParams();
       form.append('username', username);
       form.append('password', pass);
-
       const res = await apiClient.post<{ access_token: string }>('/auth/login', form, {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
       });
-
-      localStorage.setItem('minera_token', res.data.access_token);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('minera_token', res.data.access_token);
+      }
       setIsLoggedIn(true);
-      showToast('Sesión iniciada correctamente', 'success');
       await loadAllData();
+      showToast('Sesión iniciada correctamente', 'success');
     } catch (err: any) {
-      showToast(err.message || 'Error al iniciar sesión', 'error');
-      throw err;
+      throw new Error(err.response?.data?.detail || 'Credenciales inválidas');
     }
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('minera_token');
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('minera_token');
+    }
     setIsLoggedIn(false);
     setCurrentUser(null);
-    showToast('Sesión cerrada', 'info');
   };
 
-  // CRUD Handlers with Axios
+  // Entity Handlers
   const handleCreateProduct = async (data: any) => {
     try {
       await apiClient.post('/products', data);
-      showToast('Producto registrado exitosamente', 'success');
+      showToast('Material creado exitosamente en el catálogo', 'success');
       const [prodRes, statRes] = await Promise.all([
         apiClient.get<Product[]>('/products'),
         apiClient.get<DashboardStats>('/dashboard/stats')
@@ -258,6 +254,37 @@ export default function HomePage() {
     }
   };
 
+  const handleSaveCostCenter = async (data: { id?: number; nombre: string; descripcion?: string }) => {
+    try {
+      if (data.id) {
+        await apiClient.put(`/cost-centers/${data.id}`, { nombre: data.nombre, descripcion: data.descripcion });
+        showToast(`Centro de costo '${data.nombre}' actualizado exitosamente`, 'success');
+      } else {
+        await apiClient.post('/cost-centers', { nombre: data.nombre, descripcion: data.descripcion });
+        showToast(`Centro de costo '${data.nombre}' registrado exitosamente`, 'success');
+      }
+      const ccRes = await apiClient.get<CostCenter[]>('/cost-centers');
+      setCostCenters(ccRes.data);
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || err.message, 'error');
+      throw err;
+    }
+  };
+
+  const handleDeleteCostCenter = async (id: number) => {
+    const cc = costCenters.find((c) => c.id === id);
+    if (!confirm(`¿Estás seguro de desactivar el centro de costo "${cc?.nombre || ''}"?`)) return;
+
+    try {
+      await apiClient.delete(`/cost-centers/${id}`);
+      showToast('Centro de costo desactivado con éxito', 'info');
+      const ccRes = await apiClient.get<CostCenter[]>('/cost-centers');
+      setCostCenters(ccRes.data);
+    } catch (err: any) {
+      showToast(err.response?.data?.detail || err.message, 'error');
+    }
+  };
+
   const handleCreateSupplier = async (data: any) => {
     try {
       await apiClient.post('/suppliers', data);
@@ -335,6 +362,22 @@ export default function HomePage() {
               onPrintReport={handleOpenPrintReport}
             />
           )}
+          {currentView === 'cost-centers' && (
+            <CostCentersView
+              costCenters={costCenters}
+              personnel={personnel}
+              exits={exits}
+              onOpenCreateModal={() => {
+                setCostCenterToEdit(null);
+                setShowCostCenterModal(true);
+              }}
+              onOpenEditModal={(cc) => {
+                setCostCenterToEdit(cc);
+                setShowCostCenterModal(true);
+              }}
+              onDeleteCostCenter={handleDeleteCostCenter}
+            />
+          )}
           {currentView === 'suppliers' && (
             <SuppliersView
               suppliers={suppliers}
@@ -375,6 +418,15 @@ export default function HomePage() {
         costCenters={costCenters}
         personnel={personnel}
         onCreateExit={handleCreateExit}
+      />
+      <CostCenterModal
+        isOpen={showCostCenterModal}
+        onClose={() => {
+          setShowCostCenterModal(false);
+          setCostCenterToEdit(null);
+        }}
+        costCenterToEdit={costCenterToEdit}
+        onSave={handleSaveCostCenter}
       />
       <SupplierModal
         isOpen={showSupplierModal}

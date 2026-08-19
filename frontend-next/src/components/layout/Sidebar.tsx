@@ -7,6 +7,7 @@ import {
   ArrowUpRight, 
   Truck, 
   Users, 
+  Building2,
   LogOut,
   Mountain
 } from 'lucide-react';
@@ -35,6 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'inventory', label: 'Inventario General', icon: Package },
     { id: 'entries', label: 'Vales de Entrada', icon: ArrowDownLeft },
     { id: 'exits', label: 'Vales de Salida', icon: ArrowUpRight },
+    { id: 'cost-centers', label: 'Centros de Costo', icon: Building2 },
     { id: 'suppliers', label: 'Proveedores', icon: Truck },
     { id: 'personnel', label: 'Personal Autorizado', icon: Users },
   ];
