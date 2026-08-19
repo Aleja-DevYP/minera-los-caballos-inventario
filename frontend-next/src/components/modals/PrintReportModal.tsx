@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { X, Printer, Filter, Layers } from 'lucide-react';
-import { Product, Entry, Exit, DashboardStats, Category } from '@/types';
+import { X, Printer, Filter, Calendar, Layers, Building2, Package } from 'lucide-react';
+import { Product, Entry, Exit, DashboardStats, Category, CostCenter, Supplier } from '@/types';
 import { formatCurrency, formatNumber, formatDate } from '@/lib/utils';
 
 interface PrintReportModalProps {
@@ -12,8 +12,14 @@ interface PrintReportModalProps {
   exits: Exit[];
   stats: DashboardStats | null;
   categories?: Category[];
+  costCenters?: CostCenter[];
+  suppliers?: Supplier[];
   initialCategory?: string;
   initialLowStock?: boolean;
+  initialStartDate?: string;
+  initialEndDate?: string;
+  initialCostCenterId?: string;
+  initialEntryType?: string;
   userFullName?: string;
 }
 
@@ -26,24 +32,42 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   exits,
   stats,
   categories = [],
+  costCenters = [],
+  suppliers = [],
   initialCategory = '',
   initialLowStock = false,
+  initialStartDate = '',
+  initialEndDate = '',
+  initialCostCenterId = '',
+  initialEntryType = '',
   userFullName = 'Ing. Carlos Zorrilla'
 }) => {
   const printableRef = useRef<HTMLDivElement>(null);
+
+  // Estados de Filtros Compartidos e Interactivos
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'in_stock' | 'out_of_stock'>(
     initialLowStock ? 'low' : 'all'
   );
+  const [startDate, setStartDate] = useState<string>(initialStartDate);
+  const [endDate, setEndDate] = useState<string>(initialEndDate);
+  const [selectedCostCenter, setSelectedCostCenter] = useState<string>(initialCostCenterId);
+  const [selectedEntryType, setSelectedEntryType] = useState<string>(initialEntryType);
+  const [statusFilter, setStatusFilter] = useState<string>('activo'); // activo, anulado, all
 
   useEffect(() => {
     if (isOpen) {
       setSelectedCategory(initialCategory);
       setStockFilter(initialLowStock ? 'low' : 'all');
+      setStartDate(initialStartDate);
+      setEndDate(initialEndDate);
+      setSelectedCostCenter(initialCostCenterId);
+      setSelectedEntryType(initialEntryType);
+      setStatusFilter('activo');
     }
-  }, [isOpen, initialCategory, initialLowStock]);
+  }, [isOpen, initialCategory, initialLowStock, initialStartDate, initialEndDate, initialCostCenterId, initialEntryType]);
 
-  // Filtrado de productos para el reporte de inventario
+  // 1. Filtrado de Productos (Inventario)
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       const matchCat = selectedCategory ? p.id_categoria === parseInt(selectedCategory) : true;
@@ -56,14 +80,55 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
     });
   }, [products, selectedCategory, stockFilter]);
 
+  // 2. Filtrado de Entradas
+  const filteredEntries = useMemo(() => {
+    return entries.filter((e) => {
+      let matchDate = true;
+      if (startDate || endDate) {
+        const d = new Date(e.fecha).toISOString().slice(0, 10);
+        if (startDate && d < startDate) matchDate = false;
+        if (endDate && d > endDate) matchDate = false;
+      }
+      const matchType = selectedEntryType ? e.tipo_entrada === selectedEntryType : true;
+      const matchStatus = statusFilter && statusFilter !== 'all' ? e.estado === statusFilter : true;
+      return matchDate && matchType && matchStatus;
+    });
+  }, [entries, startDate, endDate, selectedEntryType, statusFilter]);
+
+  // 3. Filtrado de Salidas
+  const filteredExits = useMemo(() => {
+    return exits.filter((s) => {
+      let matchDate = true;
+      if (startDate || endDate) {
+        const d = new Date(s.fecha).toISOString().slice(0, 10);
+        if (startDate && d < startDate) matchDate = false;
+        if (endDate && d > endDate) matchDate = false;
+      }
+      const matchCC = selectedCostCenter ? s.id_centro_costo === parseInt(selectedCostCenter) : true;
+      const matchStatus = statusFilter && statusFilter !== 'all' ? s.estado === statusFilter : true;
+      return matchDate && matchCC && matchStatus;
+    });
+  }, [exits, startDate, endDate, selectedCostCenter, statusFilter]);
+
   if (!isOpen || !reportType) return null;
 
   const now = new Date();
   const dateStr = now.toLocaleDateString('es-VE') + ' ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  // Resolver nombre de categoría seleccionada
+  // Textos y nombres descriptivos
   const catObj = categories.find((c) => String(c.id) === selectedCategory);
   const categoryName = catObj ? catObj.nombre : '';
+
+  const ccObj = costCenters.find((c) => String(c.id) === selectedCostCenter);
+  const costCenterName = ccObj ? ccObj.nombre : '';
+
+  const periodoStr = startDate && endDate
+    ? `Período: ${startDate} al ${endDate}`
+    : startDate
+    ? `Desde: ${startDate}`
+    : endDate
+    ? `Hasta: ${endDate}`
+    : 'Histórico Consolidado Completo';
 
   let title = 'INFORME GENERAL';
   let subtitle = '';
@@ -71,34 +136,46 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   if (reportType === 'inventory') {
     if (stockFilter === 'low') {
       title = 'REPORTE OFICIAL DE REABASTECIMIENTO Y STOCK CRÍTICO';
-      subtitle = `${categoryName ? `Categoría: ${categoryName} | ` : 'Todas las Categorías | '}${filteredProducts.length} Materiales que Requieren Compra Inmediata`;
+      subtitle = `${categoryName ? `Categoría: ${categoryName} | ` : 'Todas las Categorías | '}${filteredProducts.length} Materiales que Requieren Compra | Valuación de Déficit`;
     } else if (selectedCategory) {
       title = `INFORME DE INVENTARIO: CATEGORÍA ${categoryName.toUpperCase()}`;
-      subtitle = `Sub-Catálogo Oficial: ${filteredProducts.length} Materiales Clasificados | Valuación PMP en USD`;
+      subtitle = `Sub-Catálogo Oficial: ${filteredProducts.length} Materiales Clasificados | Valuación Oficial PMP en USD`;
     } else {
       title = 'INFORME GENERAL DE INVENTARIO Y COSTEO PMP';
       subtitle = `Catálogo Maestro: ${filteredProducts.length} Materiales Registrados | Valuación Oficial en USD`;
     }
   } else if (reportType === 'entries') {
     title = 'REPORTE CONSOLIDADO DE ENTRADAS Y COMPRAS';
-    subtitle = `Total Registros: ${entries.length} Vales de Entrada y Carga Directa`;
+    subtitle = `${periodoStr} | ${filteredEntries.length} Vales de Entrada Registrados`;
   } else if (reportType === 'exits') {
-    title = 'REPORTE CONSOLIDADO DE DESPACHOS Y SALIDAS';
-    subtitle = `Total Registros: ${exits.length} Vales de Despacho a Frentes Mineros`;
+    title = 'REPORTE OFICIAL DE DESPACHOS Y CONSUMO MINERO';
+    subtitle = `${costCenterName ? `Frente / Área: ${costCenterName} | ` : ''}${periodoStr} | ${filteredExits.length} Vales de Salida`;
   } else if (reportType === 'dashboard') {
     title = 'INFORME EJECUTIVO DE CONTROL DE INVENTARIO Y COSTOS';
     subtitle = 'Resumen Ejecutivo de Indicadores Clave de Gestión (KPIs)';
   }
 
-  // Cálculos consolidados del reporte filtrado
+  // Cálculos para Inventario
   const totalStockActual = filteredProducts.reduce((acc, p) => acc + (p.inventario?.stock_actual || 0), 0);
   const totalValuacionUsd = filteredProducts.reduce((acc, p) => acc + (p.inventario?.costo_total || 0), 0);
-  const totalDeficitItems = filteredProducts.filter((p) => (p.inventario?.stock_actual || 0) <= (p.inventario?.stock_minimo || 0)).length;
   const totalCostoEstimadoReposicion = filteredProducts.reduce((acc, p) => {
     const inv = p.inventario || { stock_actual: 0, stock_minimo: 0, costo_unitario_promedio: 0 };
     const deficit = Math.max(0, inv.stock_minimo - inv.stock_actual);
     return acc + (deficit * inv.costo_unitario_promedio);
   }, 0);
+
+  // Cálculos para Entradas
+  const totalComprasEntradas = filteredEntries
+    .filter((e) => e.estado !== 'anulado')
+    .reduce((acc, e) => acc + (e.detalles?.reduce((s, d) => s + (d.costo_total || 0), 0) || 0), 0);
+  const totalCargasDirectasMonto = filteredEntries
+    .filter((e) => e.estado !== 'anulado' && e.tipo_entrada === 'carga_directa')
+    .reduce((acc, e) => acc + (e.detalles?.reduce((s, d) => s + (d.costo_total || 0), 0) || 0), 0);
+
+  // Cálculos para Salidas
+  const totalConsumoSalidas = filteredExits
+    .filter((s) => s.estado !== 'anulado')
+    .reduce((acc, s) => acc + (s.detalles?.reduce((sub, d) => sub + (d.costo_total || 0), 0) || 0), 0);
 
   const handlePrint = () => {
     if (!printableRef.current) return;
@@ -209,10 +286,9 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             </div>
           </div>
 
-          {/* Filtros en Vivo (Solo si es reporte de inventario) */}
+          {/* Filtros Interactivos para Inventario */}
           {reportType === 'inventory' && (
             <div className="flex flex-wrap items-center gap-2">
-              {/* Filtro de Categoría */}
               <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-xs">
                 <Layers className="w-3.5 h-3.5 text-slate-400" />
                 <select
@@ -229,7 +305,6 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                 </select>
               </div>
 
-              {/* Filtro de Stock */}
               <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-xs">
                 <Filter className="w-3.5 h-3.5 text-slate-400" />
                 <select
@@ -241,6 +316,80 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   <option value="low" className="bg-slate-900 text-amber-400 font-bold">⚠️ Solo Stock Bajo (Reabastecimiento)</option>
                   <option value="in_stock" className="bg-slate-900 text-emerald-400">✅ Con Existencias (&gt; 0)</option>
                   <option value="out_of_stock" className="bg-slate-900 text-red-400">❌ Agotados (Stock = 0)</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Filtros Interactivos para Entradas */}
+          {reportType === 'entries' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-lg border border-slate-800 text-xs">
+                <span className="text-[10px] text-slate-400">Desde:</span>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
+                />
+              </div>
+              <div className="flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-lg border border-slate-800 text-xs">
+                <span className="text-[10px] text-slate-400">Hasta:</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
+                />
+              </div>
+              <div className="flex items-center gap-1 bg-slate-950 px-2 py-1.5 rounded-lg border border-slate-800 text-xs">
+                <select
+                  value={selectedEntryType}
+                  onChange={(e) => setSelectedEntryType(e.target.value)}
+                  className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
+                >
+                  <option value="" className="bg-slate-900 text-white">Todos los Tipos</option>
+                  <option value="inventario" className="bg-slate-900 text-sky-400">Inventario (Almacén)</option>
+                  <option value="carga_directa" className="bg-slate-900 text-amber-400">Carga Directa (Mina)</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Filtros Interactivos para Salidas */}
+          {reportType === 'exits' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-lg border border-slate-800 text-xs">
+                <span className="text-[10px] text-slate-400">Desde:</span>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
+                />
+              </div>
+              <div className="flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-lg border border-slate-800 text-xs">
+                <span className="text-[10px] text-slate-400">Hasta:</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
+                />
+              </div>
+              <div className="flex items-center gap-1 bg-slate-950 px-2 py-1.5 rounded-lg border border-slate-800 text-xs">
+                <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                <select
+                  value={selectedCostCenter}
+                  onChange={(e) => setSelectedCostCenter(e.target.value)}
+                  className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
+                >
+                  <option value="" className="bg-slate-900 text-white">Todos los Centros de Costo</option>
+                  {costCenters.map((cc) => (
+                    <option key={cc.id} value={cc.id} className="bg-slate-900 text-white">
+                      {cc.nombre}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -282,7 +431,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             </div>
           </div>
 
-          {/* Tarjetas KPI de Resumen según el Filtro Aplicado */}
+          {/* Tarjetas KPI de Resumen según el Filtro de Inventario */}
           {reportType === 'inventory' && (
             <div className={`grid ${stockFilter === 'low' ? 'grid-cols-4' : 'grid-cols-3'} gap-2.5`}>
               <div className="border-2 border-black p-2 text-center bg-slate-50">
@@ -303,6 +452,42 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   <p className="text-sm font-black font-mono text-red-700">{formatCurrency(totalCostoEstimadoReposicion)} USD</p>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Tarjetas KPI de Resumen de Entradas */}
+          {reportType === 'entries' && (
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="border-2 border-black p-2 text-center bg-slate-50">
+                <p className="text-[8.5px] font-bold text-slate-600 uppercase">Vales de Entrada Filtrados</p>
+                <p className="text-sm font-black font-mono">{filteredEntries.length}</p>
+              </div>
+              <div className="border-2 border-black p-2 text-center bg-slate-50">
+                <p className="text-[8.5px] font-bold text-slate-600 uppercase">Total Compras Valorado (USD)</p>
+                <p className="text-sm font-black font-mono text-green-900">{formatCurrency(totalComprasEntradas)} USD</p>
+              </div>
+              <div className="border-2 border-black p-2 text-center bg-slate-50">
+                <p className="text-[8.5px] font-bold text-slate-600 uppercase">Total Despachos Carga Directa</p>
+                <p className="text-sm font-black font-mono text-amber-700">{formatCurrency(totalCargasDirectasMonto)} USD</p>
+              </div>
+            </div>
+          )}
+
+          {/* Tarjetas KPI de Resumen de Salidas */}
+          {reportType === 'exits' && (
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="border-2 border-black p-2 text-center bg-slate-50">
+                <p className="text-[8.5px] font-bold text-slate-600 uppercase">Vales de Despacho Filtrados</p>
+                <p className="text-sm font-black font-mono">{filteredExits.length}</p>
+              </div>
+              <div className="border-2 border-black p-2 text-center bg-slate-50">
+                <p className="text-[8.5px] font-bold text-slate-600 uppercase">Total Consumo Valorado (USD)</p>
+                <p className="text-sm font-black font-mono text-green-900">{formatCurrency(totalConsumoSalidas)} USD</p>
+              </div>
+              <div className="border-2 border-black p-2 text-center bg-slate-50">
+                <p className="text-[8.5px] font-bold text-slate-600 uppercase">Frente / Centro de Costo</p>
+                <p className="text-xs font-black font-mono uppercase truncate">{costCenterName || 'Todos los Frentes'}</p>
+              </div>
             </div>
           )}
 
@@ -418,106 +603,114 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
 
           {/* Tabla de Entradas */}
           {reportType === 'entries' && (
-            <table className="w-full text-left text-[9.5px] border border-black border-collapse">
-              <thead className="bg-slate-100 font-bold border-b border-black">
-                <tr>
-                  <th className="p-1.5 border border-black text-center w-20">Vale N°</th>
-                  <th className="p-1.5 border border-black text-center w-20">Fecha</th>
-                  <th className="p-1.5 border border-black">Proveedor</th>
-                  <th className="p-1.5 border border-black text-center">N° Nota Entrega</th>
-                  <th className="p-1.5 border border-black text-center w-24">Tipo</th>
-                  <th className="p-1.5 border border-black">Destino / Recibe</th>
-                  <th className="p-1.5 border border-black text-right w-24">Monto Total ($)</th>
-                  <th className="p-1.5 border border-black text-center w-16">Estado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-300 font-mono">
-                {entries.map((ent) => {
-                  const monto = ent.detalles?.reduce((acc, d) => acc + (d.costo_total || 0), 0) || 0;
-                  return (
-                    <tr key={ent.id}>
-                      <td className="p-1 border border-black text-center font-bold">{ent.numero_entrada}</td>
-                      <td className="p-1 border border-black text-center">{formatDate(ent.fecha)}</td>
-                      <td className="p-1 border border-black font-sans uppercase">{ent.nombre_proveedor || '-'}</td>
-                      <td className="p-1 border border-black text-center font-bold">{ent.numero_nota_entrega || 'S/N'}</td>
-                      <td className="p-1 border border-black text-center uppercase font-bold text-[9px]">{ent.tipo_entrada}</td>
-                      <td className="p-1 border border-black font-sans">
-                        {ent.tipo_entrada === 'carga_directa'
-                          ? `${ent.nombre_centro_costo_destino} (${ent.nombre_personal_recibe})`
-                          : 'Almacén Central'}
-                      </td>
-                      <td className="p-1 border border-black text-right font-bold">{formatCurrency(monto)}</td>
-                      <td className="p-1 border border-black text-center uppercase font-bold text-[9px]">
-                        {ent.estado}
-                      </td>
+            <div>
+              {filteredEntries.length === 0 ? (
+                <div className="p-8 text-center border border-black text-slate-500 font-medium">
+                  No se encontraron vales de entrada para el período o filtros seleccionados.
+                </div>
+              ) : (
+                <table className="w-full text-left text-[9.5px] border border-black border-collapse">
+                  <thead className="bg-slate-100 font-bold border-b border-black">
+                    <tr>
+                      <th className="p-1.5 border border-black text-center w-20">Vale N°</th>
+                      <th className="p-1.5 border border-black text-center w-20">Fecha</th>
+                      <th className="p-1.5 border border-black">Proveedor</th>
+                      <th className="p-1.5 border border-black text-center">N° Nota Entrega</th>
+                      <th className="p-1.5 border border-black text-center w-24">Tipo</th>
+                      <th className="p-1.5 border border-black">Destino / Recibe</th>
+                      <th className="p-1.5 border border-black text-right w-24">Monto Total ($)</th>
+                      <th className="p-1.5 border border-black text-center w-16">Estado</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot className="border-t-2 border-black bg-slate-100 font-bold">
-                <tr>
-                  <td colSpan={6} className="p-1.5 border border-black text-right uppercase">TOTAL COMPRAS ACTIVAS:</td>
-                  <td className="p-1.5 border border-black text-right font-bold text-sm text-green-900">
-                    {formatCurrency(
-                      entries
-                        .filter((e) => e.estado !== 'anulado')
-                        .reduce((acc, e) => acc + (e.detalles?.reduce((s, d) => s + (d.costo_total || 0), 0) || 0), 0)
-                    )} USD
-                  </td>
-                  <td className="p-1.5 border border-black"></td>
-                </tr>
-              </tfoot>
-            </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-300 font-mono">
+                    {filteredEntries.map((ent) => {
+                      const monto = ent.detalles?.reduce((acc, d) => acc + (d.costo_total || 0), 0) || 0;
+                      return (
+                        <tr key={ent.id}>
+                          <td className="p-1 border border-black text-center font-bold">{ent.numero_entrada}</td>
+                          <td className="p-1 border border-black text-center">{formatDate(ent.fecha)}</td>
+                          <td className="p-1 border border-black font-sans uppercase font-medium">{ent.nombre_proveedor || '-'}</td>
+                          <td className="p-1 border border-black text-center font-bold">{ent.numero_nota_entrega || 'S/N'}</td>
+                          <td className="p-1 border border-black text-center uppercase font-bold text-[9px]">{ent.tipo_entrada}</td>
+                          <td className="p-1 border border-black font-sans">
+                            {ent.tipo_entrada === 'carga_directa'
+                              ? `${ent.nombre_centro_costo_destino} (${ent.nombre_personal_recibe})`
+                              : 'Almacén Central'}
+                          </td>
+                          <td className="p-1 border border-black text-right font-bold">{formatCurrency(monto)}</td>
+                          <td className="p-1 border border-black text-center uppercase font-bold text-[9px]">
+                            {ent.estado}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot className="border-t-2 border-black bg-slate-100 font-bold">
+                    <tr>
+                      <td colSpan={6} className="p-1.5 border border-black text-right uppercase">TOTAL COMPRAS FILTRADAS:</td>
+                      <td className="p-1.5 border border-black text-right font-bold text-sm text-green-900">
+                        {formatCurrency(totalComprasEntradas)} USD
+                      </td>
+                      <td className="p-1.5 border border-black"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              )}
+            </div>
           )}
 
           {/* Tabla de Salidas */}
           {reportType === 'exits' && (
-            <table className="w-full text-left text-[9.5px] border border-black border-collapse">
-              <thead className="bg-slate-100 font-bold border-b border-black">
-                <tr>
-                  <th className="p-1.5 border border-black text-center w-20">Vale N°</th>
-                  <th className="p-1.5 border border-black text-center w-20">Fecha</th>
-                  <th className="p-1.5 border border-black">Centro de Costo / Frente</th>
-                  <th className="p-1.5 border border-black">Personal que Retiró</th>
-                  <th className="p-1.5 border border-black">Cargo</th>
-                  <th className="p-1.5 border border-black text-right w-24">Monto Valorado ($)</th>
-                  <th className="p-1.5 border border-black text-center w-16">Estado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-300 font-mono">
-                {exits.map((sal) => {
-                  const monto = sal.detalles?.reduce((acc, d) => acc + (d.costo_total || 0), 0) || 0;
-                  return (
-                    <tr key={sal.id}>
-                      <td className="p-1 border border-black text-center font-bold">{sal.numero_salida}</td>
-                      <td className="p-1 border border-black text-center">{formatDate(sal.fecha)}</td>
-                      <td className="p-1 border border-black font-sans font-bold uppercase">{sal.nombre_centro_costo}</td>
-                      <td className="p-1 border border-black font-sans uppercase">{sal.nombre_personal_autorizado}</td>
-                      <td className="p-1 border border-black font-sans text-slate-600 text-[9px]">
-                        {sal.cargo_personal_autorizado || 'Obrero'}
-                      </td>
-                      <td className="p-1 border border-black text-right font-bold">{formatCurrency(monto)}</td>
-                      <td className="p-1 border border-black text-center uppercase font-bold text-[9px]">
-                        {sal.estado}
-                      </td>
+            <div>
+              {filteredExits.length === 0 ? (
+                <div className="p-8 text-center border border-black text-slate-500 font-medium">
+                  No se encontraron vales de salida para el período o frente seleccionado.
+                </div>
+              ) : (
+                <table className="w-full text-left text-[9.5px] border border-black border-collapse">
+                  <thead className="bg-slate-100 font-bold border-b border-black">
+                    <tr>
+                      <th className="p-1.5 border border-black text-center w-20">Vale N°</th>
+                      <th className="p-1.5 border border-black text-center w-20">Fecha</th>
+                      <th className="p-1.5 border border-black">Centro de Costo / Frente</th>
+                      <th className="p-1.5 border border-black">Personal que Retiró</th>
+                      <th className="p-1.5 border border-black">Cargo</th>
+                      <th className="p-1.5 border border-black text-right w-24">Monto Valorado ($)</th>
+                      <th className="p-1.5 border border-black text-center w-16">Estado</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot className="border-t-2 border-black bg-slate-100 font-bold">
-                <tr>
-                  <td colSpan={5} className="p-1.5 border border-black text-right uppercase">TOTAL CONSUMO ACTIVO:</td>
-                  <td className="p-1.5 border border-black text-right font-bold text-sm text-green-900">
-                    {formatCurrency(
-                      exits
-                        .filter((s) => s.estado !== 'anulado')
-                        .reduce((acc, s) => acc + (s.detalles?.reduce((sub, d) => sub + (d.costo_total || 0), 0) || 0), 0)
-                    )} USD
-                  </td>
-                  <td className="p-1.5 border border-black"></td>
-                </tr>
-              </tfoot>
-            </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-300 font-mono">
+                    {filteredExits.map((sal) => {
+                      const monto = sal.detalles?.reduce((acc, d) => acc + (d.costo_total || 0), 0) || 0;
+                      return (
+                        <tr key={sal.id}>
+                          <td className="p-1 border border-black text-center font-bold">{sal.numero_salida}</td>
+                          <td className="p-1 border border-black text-center">{formatDate(sal.fecha)}</td>
+                          <td className="p-1 border border-black font-sans font-bold uppercase">{sal.nombre_centro_costo}</td>
+                          <td className="p-1 border border-black font-sans uppercase">{sal.nombre_personal_autorizado}</td>
+                          <td className="p-1 border border-black font-sans text-slate-600 text-[9px]">
+                            {sal.cargo_personal_autorizado || 'Obrero'}
+                          </td>
+                          <td className="p-1 border border-black text-right font-bold">{formatCurrency(monto)}</td>
+                          <td className="p-1 border border-black text-center uppercase font-bold text-[9px]">
+                            {sal.estado}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot className="border-t-2 border-black bg-slate-100 font-bold">
+                    <tr>
+                      <td colSpan={5} className="p-1.5 border border-black text-right uppercase">TOTAL CONSUMO FILTRADO:</td>
+                      <td className="p-1.5 border border-black text-right font-bold text-sm text-green-900">
+                        {formatCurrency(totalConsumoSalidas)} USD
+                      </td>
+                      <td className="p-1.5 border border-black"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              )}
+            </div>
           )}
 
           {/* Top Insumos para Dashboard */}

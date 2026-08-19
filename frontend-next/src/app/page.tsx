@@ -53,11 +53,25 @@ export default function HomePage() {
   const [showSupplierModal, setShowSupplierModal] = useState(false);
   const [showPersonnelModal, setShowPersonnelModal] = useState(false);
   const [printReportType, setPrintReportType] = useState<'inventory' | 'entries' | 'exits' | 'dashboard' | null>(null);
-  const [printReportOptions, setPrintReportOptions] = useState<{ categoryId?: string; onlyLowStock?: boolean }>({});
+  const [printReportOptions, setPrintReportOptions] = useState<{
+    categoryId?: string;
+    onlyLowStock?: boolean;
+    startDate?: string;
+    endDate?: string;
+    costCenterId?: string;
+    entryType?: string;
+  }>({});
 
   const handleOpenPrintReport = (
     type: 'inventory' | 'entries' | 'exits' | 'dashboard',
-    options?: { categoryId?: string; onlyLowStock?: boolean }
+    options?: {
+      categoryId?: string;
+      onlyLowStock?: boolean;
+      startDate?: string;
+      endDate?: string;
+      costCenterId?: string;
+      entryType?: string;
+    }
   ) => {
     setPrintReportOptions(options || {});
     setPrintReportType(type);
@@ -306,6 +320,7 @@ export default function HomePage() {
           {currentView === 'entries' && (
             <EntriesView
               entries={entries}
+              suppliers={suppliers}
               onOpenCreateModal={() => setShowEntryModal(true)}
               onVoidEntry={handleVoidEntry}
               onPrintReport={handleOpenPrintReport}
@@ -314,6 +329,7 @@ export default function HomePage() {
           {currentView === 'exits' && (
             <ExitsView
               exits={exits}
+              costCenters={costCenters}
               onOpenCreateModal={() => setShowExitModal(true)}
               onVoidExit={handleVoidExit}
               onPrintReport={handleOpenPrintReport}
@@ -380,8 +396,14 @@ export default function HomePage() {
         exits={exits}
         stats={stats}
         categories={categories}
+        costCenters={costCenters}
+        suppliers={suppliers}
         initialCategory={printReportOptions.categoryId}
         initialLowStock={printReportOptions.onlyLowStock}
+        initialStartDate={printReportOptions.startDate}
+        initialEndDate={printReportOptions.endDate}
+        initialCostCenterId={printReportOptions.costCenterId}
+        initialEntryType={printReportOptions.entryType}
         userFullName={currentUser?.nombre_completo}
       />
 
