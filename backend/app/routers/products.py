@@ -1,6 +1,6 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_
 from ..database import get_db
 from ..models import Producto, Inventario, Categoria, UnidadMedida, Usuario
@@ -17,7 +17,11 @@ def listar_productos(
     solo_stock_bajo: bool = False,
     db: Session = Depends(get_db)
 ):
-    q = db.query(Producto)
+    q = db.query(Producto).options(
+        joinedload(Producto.inventario),
+        joinedload(Producto.categoria),
+        joinedload(Producto.unidad_medida)
+    )
     if buscar:
         s = f"%{buscar}%"
         if buscar.isdigit():
@@ -32,13 +36,7 @@ def listar_productos(
     productos = q.order_by(Producto.id.asc()).all()
     res = []
     for p in productos:
-        if not p.inventario:
-            inv = Inventario(id_producto=p.id, stock_actual=0.0, costo_unitario_promedio=0.0, costo_total=0.0)
-            db.add(inv)
-            db.commit()
-            db.refresh(p)
-        
-        if solo_stock_bajo and p.inventario.stock_actual > p.inventario.stock_minimo:
+        if solo_stock_bajo and p.inventario and p.inventario.stock_actual > p.inventario.stock_minimo:
             continue
         
         p.nombre_categoria = p.categoria.nombre if p.categoria else None
@@ -49,7 +47,11 @@ def listar_productos(
 
 @router.get("/{id_producto}", response_model=ProductoResponse)
 def obtener_producto(id_producto: int, db: Session = Depends(get_db)):
-    p = db.query(Producto).filter(Producto.id == id_producto).first()
+    p = db.query(Producto).options(
+        joinedload(Producto.inventario),
+        joinedload(Producto.categoria),
+        joinedload(Producto.unidad_medida)
+    ).filter(Producto.id == id_producto).first()
     if not p:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
     p.nombre_categoria = p.categoria.nombre if p.categoria else None
@@ -63,28 +65,28 @@ def crear_producto(
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(require_role(["admin", "supervisor"]))
 ):
-    if prod_in.id:
-        existente = db.query(Producto).filter(Producto.id == prod_in.id).first()
-        if existente:
-            raise HTTPException(status_code=400, detail=f"Ya existe un producto con el ID {prod_in.id}")
+    nombre_clean = prod_in.nombre.strip().upper()
+    existente = db.query(Producto).filter(Producto.nombre == nombre_clean).first()
+    if existente:
+        raise HTTPException(status_code=400, detail=f"Ya existe un producto con el nombre '{nombre_clean}' (SKU: {existente.id})")
     
     prod = Producto(
-        id=prod_in.id,
-        nombre=prod_in.nombre.strip().upper(),
+        nombre=nombre_clean,
         id_categoria=prod_in.id_categoria,
         id_unidad_medida=prod_in.id_unidad_medida,
         descripcion=prod_in.descripcion,
         estado=prod_in.estado
     )
     db.add(prod)
-    db.flush()
+    db.commit()
+    db.refresh(prod)
     
     inv = Inventario(
         id_producto=prod.id,
-        stock_minimo=prod_in.stock_minimo,
-        stock_actual=0.0,
-        costo_unitario_promedio=0.0,
-        costo_total=0.0
+        stock_minimo=prod_in.stock_minimo or 0.0,
+        stock_actual=prod_in.stock_inicial or 0.0,
+        costo_unitario_promedio=prod_in.costo_unitario_inicial or 0.0,
+        costo_total=(prod_in.stock_inicial or 0.0) * (prod_in.costo_unitario_inicial or 0.0)
     )
     db.add(inv)
     db.commit()

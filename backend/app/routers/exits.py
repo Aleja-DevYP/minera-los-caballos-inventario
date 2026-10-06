@@ -1,8 +1,8 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from ..database import get_db
-from ..models import Salida, DetalleSalida, Usuario, CentroCosto, PersonalAutorizado
+from ..models import Salida, DetalleSalida, Usuario, CentroCosto, PersonalAutorizado, Producto
 from ..schemas import SalidaCreate, SalidaResponse, AnulacionRequest
 from ..services.inventory import procesar_salida, anular_salida
 from ..auth import get_current_user, require_role
@@ -17,7 +17,11 @@ def listar_salidas(
     limite: int = Query(100, le=500),
     db: Session = Depends(get_db)
 ):
-    q = db.query(Salida)
+    q = db.query(Salida).options(
+        joinedload(Salida.centro_costo),
+        joinedload(Salida.personal_autorizado),
+        joinedload(Salida.detalles).joinedload(DetalleSalida.producto).joinedload(Producto.unidad_medida)
+    )
     if id_centro_costo:
         q = q.filter(Salida.id_centro_costo == id_centro_costo)
     if id_personal_autorizado:
@@ -39,7 +43,11 @@ def listar_salidas(
 
 @router.get("/{id_salida}", response_model=SalidaResponse)
 def obtener_salida(id_salida: int, db: Session = Depends(get_db)):
-    s = db.query(Salida).filter(Salida.id == id_salida).first()
+    s = db.query(Salida).options(
+        joinedload(Salida.centro_costo),
+        joinedload(Salida.personal_autorizado),
+        joinedload(Salida.detalles).joinedload(DetalleSalida.producto).joinedload(Producto.unidad_medida)
+    ).filter(Salida.id == id_salida).first()
     if not s:
         raise HTTPException(status_code=404, detail="Salida no encontrada")
     if s.centro_costo:
@@ -59,39 +67,34 @@ def registrar_salida(
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(get_current_user)
 ):
-    nueva_sal = Salida(
-        id_centro_costo=salida_in.id_centro_costo,
-        id_personal_autorizado=salida_in.id_personal_autorizado,
-        tipo_salida=salida_in.tipo_salida,
-        observaciones=salida_in.observaciones
-    )
-    res = procesar_salida(db, nueva_sal, salida_in.detalles, usuario_nombre=usuario.nombre_completo or usuario.nombre_usuario)
-    if res.centro_costo:
-        res.nombre_centro_costo = res.centro_costo.nombre
-    if res.personal_autorizado:
-        res.nombre_personal_autorizado = res.personal_autorizado.nombre_completo
-        res.cargo_personal_autorizado = res.personal_autorizado.cargo
-    for d in res.detalles:
-        if d.producto:
-            d.nombre_producto = d.producto.nombre
-            d.unidad_medida = d.producto.unidad_medida.abreviatura if d.producto.unidad_medida else None
-    return res
+    try:
+        salida = procesar_salida(
+            db=db,
+            id_centro_costo=salida_in.id_centro_costo,
+            id_personal_autorizado=salida_in.id_personal_autorizado,
+            tipo_salida=salida_in.tipo_salida,
+            observaciones=salida_in.observaciones,
+            detalles=[d.dict() for d in salida_in.detalles],
+            registrado_por=usuario.nombre_completo or usuario.username
+        )
+        return salida
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @router.post("/{id_salida}/void", response_model=SalidaResponse)
 def anular_salida_endpoint(
     id_salida: int,
-    anul_in: AnulacionRequest,
+    data: AnulacionRequest,
     db: Session = Depends(get_db),
-    usuario: Usuario = Depends(require_role(["admin", "supervisor"]))
+    usuario: Usuario = Depends(require_role(["admin"]))
 ):
-    s = anular_salida(db, id_salida, motivo=anul_in.motivo_anulacion.strip())
-    if s.centro_costo:
-        s.nombre_centro_costo = s.centro_costo.nombre
-    if s.personal_autorizado:
-        s.nombre_personal_autorizado = s.personal_autorizado.nombre_completo
-        s.cargo_personal_autorizado = s.personal_autorizado.cargo
-    for d in s.detalles:
-        if d.producto:
-            d.nombre_producto = d.producto.nombre
-            d.unidad_medida = d.producto.unidad_medida.abreviatura if d.producto.unidad_medida else None
-    return s
+    try:
+        salida = anular_salida(
+            db=db,
+            id_salida=id_salida,
+            motivo=data.motivo_anulacion,
+            anulado_por=usuario.nombre_completo or usuario.username
+        )
+        return salida
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
