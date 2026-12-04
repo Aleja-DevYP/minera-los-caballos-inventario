@@ -3,7 +3,7 @@
 Todas las variables de entorno del sistema (base de datos, seguridad,
 autenticación y entorno de ejecución) se leen desde aquí. En producción
 (Render) estos valores llegan como variables de entorno; en desarrollo
-se usan los valores por defecto.
+se usan valores por defecto seguros para levantar el sistema en local.
 """
 
 import os
@@ -14,15 +14,14 @@ class Settings(BaseSettings):
     # Nombre del proyecto, usado solo con fines informativos (logs/Swagger).
     PROJECT_NAME: str = "Sistema de Inventario - Minera Los Caballos"
 
-    # Cadena de conexión a la base de datos PostgreSQL en Supabase.
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        "postgresql://user:password@localhost:5432/inventario"
-    )
+    # Cadena de conexión a la base de datos.
+    # En producción se define DATABASE_URL en el servicio (Render/Supabase).
+    # En local, sin variable de entorno, se usa SQLite para no depender de nada.
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./inventario.db")
 
     # Clave secreta para firmar los tokens JWT.
     # IMPORTANTE: el valor por defecto es solo para desarrollo local.
-    # En producción Render genera una aleatoria mediante render.yaml.
+    # En producción define SECRET_KEY (Render puede generarla sola).
     SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-only-change-me")
 
     # Algoritmo de firma de los tokens JWT.

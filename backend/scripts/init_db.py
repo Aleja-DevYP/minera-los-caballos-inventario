@@ -30,16 +30,16 @@ def init_database():
         admin = db.query(Usuario).filter(Usuario.nombre_usuario == "admin").first()
         if not admin:
             admin = Usuario(
-                nombre_usuario="admin",
-                nombre_completo="Ing. Carlos Zorrilla",
-                correo="carlos.zorrilla@mineraloscaballos.com",
-                contrasena_hash=get_password_hash("admin123"),
+                nombre_usuario=os.getenv("ADMIN_USER", "admin"),
+                nombre_completo=os.getenv("ADMIN_NAME", "Administrador"),
+                correo=os.getenv("ADMIN_EMAIL", "admin@example.com"),
+                contrasena_hash=get_password_hash(os.getenv("ADMIN_PASSWORD", "admin123")),
                 rol="admin",
                 activo=True
             )
             db.add(admin)
             db.commit()
-            print("  [OK] Usuario Administrador creado: admin (Clave: admin123)")
+            print("  [OK] Usuario Administrador creado (cambia la clave en produccion)")
         
         # 2. Unidades de Medida
         print("\n[3/6] Sembrando Unidades de Medida...")

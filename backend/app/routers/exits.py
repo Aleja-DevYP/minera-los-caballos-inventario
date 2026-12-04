@@ -68,16 +68,19 @@ def registrar_salida(
     usuario: Usuario = Depends(get_current_user)
 ):
     try:
-        salida = procesar_salida(
-            db=db,
+        salida = Salida(
             id_centro_costo=salida_in.id_centro_costo,
             id_personal_autorizado=salida_in.id_personal_autorizado,
             tipo_salida=salida_in.tipo_salida,
             observaciones=salida_in.observaciones,
-            detalles=[d.dict() for d in salida_in.detalles],
-            registrado_por=usuario.nombre_completo or usuario.username
+            registrado_por=usuario.nombre_completo or usuario.nombre_usuario
         )
-        return salida
+        return procesar_salida(
+            db=db,
+            salida=salida,
+            items_data=salida_in.detalles,
+            usuario_nombre=usuario.nombre_completo or usuario.nombre_usuario
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -92,8 +95,7 @@ def anular_salida_endpoint(
         salida = anular_salida(
             db=db,
             id_salida=id_salida,
-            motivo=data.motivo_anulacion,
-            anulado_por=usuario.nombre_completo or usuario.username
+            motivo=data.motivo_anulacion
         )
         return salida
     except ValueError as e:

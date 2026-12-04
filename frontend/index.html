@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" class="h-full bg-slate-950 text-slate-100">
 <head>
     <meta charset="UTF-8">
@@ -69,7 +69,7 @@
 
                 <button onclick="navigate('inventory')" id="nav-inventory" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-800/60">
                     <i data-lucide="boxes" class="w-4 h-4 text-emerald-400"></i>
-                    <span>Catálogo & Stock PMP</span>
+                    <span>CatÃ¡logo & Stock PMP</span>
                     <span id="badge-stock-alerts" class="ml-auto bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded text-[10px] font-mono hidden">0</span>
                 </button>
 
@@ -109,7 +109,7 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Administrador
                     </p>
                 </div>
-                <button onclick="logout()" title="Cerrar Sesión" class="text-slate-400 hover:text-red-400 p-1">
+                <button onclick="logout()" title="Cerrar SesiÃ³n" class="text-slate-400 hover:text-red-400 p-1">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -127,7 +127,7 @@
                 </button>
                 <div>
                     <h2 id="view-title" class="text-sm lg:text-base font-bold text-white tracking-tight">Dashboard General</h2>
-                    <span id="view-subtitle" class="text-[11px] text-slate-400 font-mono hidden sm:inline-block">Indicadores & Valuación PMP</span>
+                    <span id="view-subtitle" class="text-[11px] text-slate-400 font-mono hidden sm:inline-block">Indicadores & ValuaciÃ³n PMP</span>
                 </div>
             </div>
             
@@ -150,7 +150,7 @@
             <section id="view-dashboard" class="space-y-4 sm:space-y-6">
                 <!-- Barra de Acciones del Dashboard -->
                 <div class="flex items-center justify-between bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                    <div class="text-xs text-slate-300 font-medium">Resumen Ejecutivo de Gestión y Valuación Contable</div>
+                    <div class="text-xs text-slate-300 font-medium">Resumen Ejecutivo de GestiÃ³n y ValuaciÃ³n Contable</div>
                     <button onclick="printReport('dashboard')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition-all">
                         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                         <span>Imprimir Reporte General</span>
@@ -159,34 +159,34 @@
 
                 <!-- 4 KPI Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <!-- KPI 1: Valoración Total -->
+                    <!-- KPI 1: ValoraciÃ³n Total -->
                     <div class="bg-slate-900/80 border border-slate-800 p-4 rounded-xl relative overflow-hidden shadow-lg">
                         <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
                             <span>Valor Total Inventario</span>
                             <div class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400"><i data-lucide="dollar-sign" class="w-4 h-4"></i></div>
                         </div>
                         <div class="text-2xl font-bold font-mono text-white" id="kpi-total-val">$0.00</div>
-                        <p class="text-[11px] text-slate-400 mt-1 font-mono">Valuación en tiempo real (USD)</p>
+                        <p class="text-[11px] text-slate-400 mt-1 font-mono">ValuaciÃ³n en tiempo real (USD)</p>
                     </div>
 
                     <!-- KPI 2: Productos con Stock -->
                     <div class="bg-slate-900/80 border border-slate-800 p-4 rounded-xl relative overflow-hidden shadow-lg">
                         <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
-                            <span>Existencias Físicas</span>
+                            <span>Existencias FÃ­sicas</span>
                             <div class="p-2 rounded-lg bg-amber-500/10 text-amber-400"><i data-lucide="boxes" class="w-4 h-4"></i></div>
                         </div>
                         <div class="text-2xl font-bold font-mono text-white" id="kpi-with-stock">0 / 278</div>
                         <p class="text-[11px] text-slate-400 mt-1 font-mono">Productos con saldo > 0</p>
                     </div>
 
-                    <!-- KPI 3: Alertas Stock Mínimo -->
+                    <!-- KPI 3: Alertas Stock MÃ­nimo -->
                     <div class="bg-slate-900/80 border border-slate-800 p-4 rounded-xl relative overflow-hidden shadow-lg">
                         <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
                             <span>Alertas de Compra</span>
                             <div class="p-2 rounded-lg bg-red-500/10 text-red-400"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
                         </div>
                         <div class="text-2xl font-bold font-mono text-red-400" id="kpi-min-alerts">0</div>
-                        <p class="text-[11px] text-slate-400 mt-1 font-mono">Stock &le; Mínimo de seguridad</p>
+                        <p class="text-[11px] text-slate-400 mt-1 font-mono">Stock &le; MÃ­nimo de seguridad</p>
                     </div>
 
                     <!-- KPI 4: Centros de Costo & Personal -->
@@ -196,13 +196,13 @@
                             <div class="p-2 rounded-lg bg-sky-500/10 text-sky-400"><i data-lucide="users" class="w-4 h-4"></i></div>
                         </div>
                         <div class="text-2xl font-bold font-mono text-white" id="kpi-centers-personal">0 / 0</div>
-                        <p class="text-[11px] text-slate-400 mt-1 font-mono">Áreas activas / Trabajadores</p>
+                        <p class="text-[11px] text-slate-400 mt-1 font-mono">Ãreas activas / Trabajadores</p>
                     </div>
                 </div>
 
-                <!-- Gráficos de Análisis -->
+                <!-- GrÃ¡ficos de AnÃ¡lisis -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-                    <!-- Gráfico 1: Top Materiales Valorizados (2 columnas) -->
+                    <!-- GrÃ¡fico 1: Top Materiales Valorizados (2 columnas) -->
                     <div class="lg:col-span-2 bg-slate-900/80 border border-slate-800 p-4 sm:p-5 rounded-xl">
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-sm font-bold text-white flex items-center gap-2">
@@ -215,7 +215,7 @@
                         </div>
                     </div>
 
-                    <!-- Gráfico 2: Despachos por Centro de Costo (1 columna) -->
+                    <!-- GrÃ¡fico 2: Despachos por Centro de Costo (1 columna) -->
                     <div class="bg-slate-900/80 border border-slate-800 p-4 sm:p-5 rounded-xl">
                         <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4">
                             <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-400"></i>
@@ -232,19 +232,19 @@
             <section id="view-inventory" class="hidden space-y-4">
                 <!-- Filtros y Botones Responsivos -->
                 <div class="bg-slate-900/90 p-3 sm:p-4 rounded-xl border border-slate-800 space-y-3 shadow-md">
-                    <!-- Fila 1 (Móvil): Buscador full-width + Selector Categoría full-width -->
+                    <!-- Fila 1 (MÃ³vil): Buscador full-width + Selector CategorÃ­a full-width -->
                     <div class="flex flex-col md:flex-row gap-2.5">
                         <div class="relative flex-1">
                             <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                            <input type="text" id="search-product" oninput="filterProducts()" placeholder="Buscar por código SKU, nombre de material..." class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-4 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                            <input type="text" id="search-product" oninput="filterProducts()" placeholder="Buscar por cÃ³digo SKU, nombre de material..." class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-4 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500">
                         </div>
                         <div class="relative md:w-64 shrink-0">
                             <select id="filter-category" onchange="filterProducts()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500">
-                                <option value="">Todas las Categorías</option>
+                                <option value="">Todas las CategorÃ­as</option>
                             </select>
                         </div>
                     </div>
-                    <!-- Fila 2: Botones de Acción -->
+                    <!-- Fila 2: Botones de AcciÃ³n -->
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
                         <div class="flex items-center gap-2 flex-1 sm:flex-none">
                             <button onclick="toggleOnlyLowStock()" id="btn-low-stock" class="flex-1 sm:flex-none justify-center px-3 py-2 rounded-lg border border-slate-800 text-xs font-medium text-slate-400 hover:text-red-400 transition-colors flex items-center gap-1.5">
@@ -271,9 +271,9 @@
                                 <tr>
                                     <th class="px-4 py-3">SKU</th>
                                     <th class="px-4 py-3">Nombre del Material</th>
-                                    <th class="px-4 py-3">Categoría</th>
+                                    <th class="px-4 py-3">CategorÃ­a</th>
                                     <th class="px-4 py-3 text-center">UMB</th>
-                                    <th class="px-4 py-3 text-right">Stock Mínimo</th>
+                                    <th class="px-4 py-3 text-right">Stock MÃ­nimo</th>
                                     <th class="px-4 py-3 text-right">Stock Actual</th>
                                     <th class="px-4 py-3 text-right">Costo Promedio (PMP)</th>
                                     <th class="px-4 py-3 text-right">Valor Total ($ USD)</th>
@@ -281,16 +281,16 @@
                                 </tr>
                             </thead>
                             <tbody id="products-table-body" class="divide-y divide-slate-800 font-mono">
-                                <!-- Filas dinámicas -->
+                                <!-- Filas dinÃ¡micas -->
                             </tbody>
                         </table>
                     </div>
-                    <!-- Barra de Paginación Inventario -->
+                    <!-- Barra de PaginaciÃ³n Inventario -->
                     <div class="p-3 bg-slate-950/80 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span id="prod-pagination-info" class="text-slate-400 font-mono">Mostrando 1-25 de 278 productos</span>
                         <div class="flex items-center gap-1.5 font-mono">
                             <button onclick="changeProdPage(-1)" id="btn-prod-prev" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Anterior</button>
-                            <span id="prod-page-current" class="px-3 py-1 font-bold text-amber-400 bg-slate-900 rounded border border-slate-800">Pág. 1 / 12</span>
+                            <span id="prod-page-current" class="px-3 py-1 font-bold text-amber-400 bg-slate-900 rounded border border-slate-800">PÃ¡g. 1 / 12</span>
                             <button onclick="changeProdPage(1)" id="btn-prod-next" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Siguiente</button>
                         </div>
                     </div>
@@ -317,7 +317,7 @@
                         <table class="w-full min-w-[720px] text-left text-xs text-slate-300">
                             <thead class="bg-slate-950/80 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-800">
                                 <tr>
-                                    <th class="px-4 py-3 whitespace-nowrap">Vale N°</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Vale NÂ°</th>
                                     <th class="px-4 py-3 whitespace-nowrap">Fecha</th>
                                     <th class="px-4 py-3">Proveedor / Nota Entrega</th>
                                     <th class="px-4 py-3 whitespace-nowrap">Tipo</th>
@@ -327,16 +327,16 @@
                                 </tr>
                             </thead>
                             <tbody id="entries-table-body" class="divide-y divide-slate-800 font-mono">
-                                <!-- Filas dinámicas -->
+                                <!-- Filas dinÃ¡micas -->
                             </tbody>
                         </table>
                     </div>
-                    <!-- Barra de Paginación Entradas -->
+                    <!-- Barra de PaginaciÃ³n Entradas -->
                     <div class="p-3 bg-slate-950/80 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span id="ent-pagination-info" class="text-slate-400 font-mono">Mostrando registros</span>
                         <div class="flex items-center gap-1.5 font-mono">
                             <button onclick="changeEntPage(-1)" id="btn-ent-prev" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Anterior</button>
-                            <span id="ent-page-current" class="px-3 py-1 font-bold text-sky-400 bg-slate-900 rounded border border-slate-800">Pág. 1 / 1</span>
+                            <span id="ent-page-current" class="px-3 py-1 font-bold text-sky-400 bg-slate-900 rounded border border-slate-800">PÃ¡g. 1 / 1</span>
                             <button onclick="changeEntPage(1)" id="btn-ent-next" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Siguiente</button>
                         </div>
                     </div>
@@ -363,7 +363,7 @@
                         <table class="w-full min-w-[720px] text-left text-xs text-slate-300">
                             <thead class="bg-slate-950/80 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-800">
                                 <tr>
-                                    <th class="px-4 py-3 whitespace-nowrap">Vale N°</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Vale NÂ°</th>
                                     <th class="px-4 py-3 whitespace-nowrap">Fecha</th>
                                     <th class="px-4 py-3">Centro de Costo</th>
                                     <th class="px-4 py-3">Personal Autorizado</th>
@@ -373,16 +373,16 @@
                                 </tr>
                             </thead>
                             <tbody id="exits-table-body" class="divide-y divide-slate-800 font-mono">
-                                <!-- Filas dinámicas -->
+                                <!-- Filas dinÃ¡micas -->
                             </tbody>
                         </table>
                     </div>
-                    <!-- Barra de Paginación Salidas -->
+                    <!-- Barra de PaginaciÃ³n Salidas -->
                     <div class="p-3 bg-slate-950/80 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span id="sal-pagination-info" class="text-slate-400 font-mono">Mostrando registros</span>
                         <div class="flex items-center gap-1.5 font-mono">
                             <button onclick="changeSalPage(-1)" id="btn-sal-prev" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Anterior</button>
-                            <span id="sal-page-current" class="px-3 py-1 font-bold text-amber-400 bg-slate-900 rounded border border-slate-800">Pág. 1 / 1</span>
+                            <span id="sal-page-current" class="px-3 py-1 font-bold text-amber-400 bg-slate-900 rounded border border-slate-800">PÃ¡g. 1 / 1</span>
                             <button onclick="changeSalPage(1)" id="btn-sal-next" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed">Siguiente</button>
                         </div>
                     </div>
@@ -406,7 +406,7 @@
             <!-- 6. VISTA: PERSONAL AUTORIZADO -->
             <section id="view-personnel" class="hidden space-y-4">
                 <div class="flex items-center justify-between bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                    <div class="text-xs text-slate-300 font-medium">Personal Habilitado para Retiro de Insumos en Almacén</div>
+                    <div class="text-xs text-slate-300 font-medium">Personal Habilitado para Retiro de Insumos en AlmacÃ©n</div>
                     <button onclick="openModal('modal-personnel')" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                         <span>Registrar Personal</span>
@@ -434,7 +434,7 @@
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-medium text-slate-300 mb-1">Categoría</label>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1">CategorÃ­a</label>
                         <select id="p-category" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-emerald-500"></select>
                     </div>
                     <div>
@@ -443,12 +443,12 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-300 mb-1">Stock Mínimo de Seguridad</label>
+                    <label class="block text-[11px] font-medium text-slate-300 mb-1">Stock MÃ­nimo de Seguridad</label>
                     <input type="number" step="any" id="p-min-stock" value="0" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:border-emerald-500">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-300 mb-1">Descripción / Uso</label>
-                    <textarea id="p-desc" rows="2" placeholder="Especificaciones técnicas..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-emerald-500"></textarea>
+                    <label class="block text-[11px] font-medium text-slate-300 mb-1">DescripciÃ³n / Uso</label>
+                    <textarea id="p-desc" rows="2" placeholder="Especificaciones tÃ©cnicas..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-emerald-500"></textarea>
                 </div>
                 <div class="pt-2 flex justify-end gap-2">
                     <button type="button" onclick="closeModal('modal-product')" class="px-3 py-1.5 rounded-lg border border-slate-800 text-xs font-medium text-slate-400">Cancelar</button>
@@ -479,12 +479,12 @@
                         <select id="ent-supplier" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-sky-500"></select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-medium text-slate-300 mb-1">N° Nota Entrega / Factura</label>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1">NÂ° Nota Entrega / Factura</label>
                         <input type="text" id="ent-doc-num" placeholder="ej. NE-000178" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono uppercase focus:border-sky-500">
                     </div>
                 </div>
 
-                <!-- Campos específicos de Carga Directa -->
+                <!-- Campos especÃ­ficos de Carga Directa -->
                 <div id="direct-load-fields" class="hidden grid grid-cols-2 gap-3 p-3 bg-sky-950/20 border border-sky-800/40 rounded-lg">
                     <div>
                         <label class="block text-[11px] font-medium text-sky-300 mb-1">Centro de Costo Destino *</label>
@@ -505,13 +505,13 @@
                         </button>
                     </div>
                     <div class="space-y-2" id="entry-items-container">
-                        <!-- Filas dinámicas -->
+                        <!-- Filas dinÃ¡micas -->
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-[11px] font-medium text-slate-300 mb-1">Observaciones</label>
-                    <input type="text" id="ent-notes" placeholder="Notas de recepción..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-sky-500">
+                    <input type="text" id="ent-notes" placeholder="Notas de recepciÃ³n..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-sky-500">
                 </div>
 
                 <div class="pt-2 flex justify-end gap-2">
@@ -532,7 +532,7 @@
             <form onsubmit="handleCreateExit(event)" class="p-4 space-y-4 overflow-y-auto flex-1">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-medium text-slate-300 mb-1">Centro de Costo / Área Destino *</label>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1">Centro de Costo / Ãrea Destino *</label>
                         <select id="exit-cc" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-amber-500"></select>
                     </div>
                     <div>
@@ -550,13 +550,13 @@
                         </button>
                     </div>
                     <div class="space-y-2" id="exit-items-container">
-                        <!-- Filas dinámicas -->
+                        <!-- Filas dinÃ¡micas -->
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-[11px] font-medium text-slate-300 mb-1">Observaciones</label>
-                    <input type="text" id="exit-notes" placeholder="Justificación o turno del despacho..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-amber-500">
+                    <input type="text" id="exit-notes" placeholder="JustificaciÃ³n o turno del despacho..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-amber-500">
                 </div>
 
                 <div class="pt-2 flex justify-end gap-2">
@@ -576,7 +576,7 @@
             </div>
             <form onsubmit="handleCreateSupplier(event)" class="p-4 space-y-3">
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-300 mb-1">Razón Social *</label>
+                    <label class="block text-[11px] font-medium text-slate-300 mb-1">RazÃ³n Social *</label>
                     <input type="text" id="sup-name" required placeholder="ej. DISTRIBUIDORA QUIMICA GUAYANA C.A." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white uppercase focus:border-purple-500">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -585,13 +585,13 @@
                         <input type="text" id="sup-doc" placeholder="J-12345678-9" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white uppercase font-mono focus:border-purple-500">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-medium text-slate-300 mb-1">Teléfono</label>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1">TelÃ©fono</label>
                         <input type="text" id="sup-phone" placeholder="0414-1234567" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:border-purple-500">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-medium text-slate-300 mb-1">Correo Electrónico (Opcional)</label>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1">Correo ElectrÃ³nico (Opcional)</label>
                         <input type="email" id="sup-email" placeholder="ventas@proveedor.com" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-purple-500">
                     </div>
                     <div>
@@ -600,7 +600,7 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-300 mb-1">Dirección Física</label>
+                    <label class="block text-[11px] font-medium text-slate-300 mb-1">DirecciÃ³n FÃ­sica</label>
                     <input type="text" id="sup-address" placeholder="Ciudad, Estado..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:border-purple-500">
                 </div>
                 <div class="pt-2 flex justify-end gap-2">
@@ -621,16 +621,16 @@
             <form onsubmit="handleCreatePersonnel(event)" class="p-4 space-y-3">
                 <div>
                     <label class="block text-[11px] font-medium text-slate-300 mb-1">Nombre Completo *</label>
-                    <input type="text" id="pers-name" required placeholder="ej. JUAN PÉREZ" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white uppercase focus:border-cyan-500">
+                    <input type="text" id="pers-name" required placeholder="ej. JUAN PÃ‰REZ" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white uppercase focus:border-cyan-500">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-medium text-slate-300 mb-1">Cédula de Identidad *</label>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1">CÃ©dula de Identidad *</label>
                         <input type="text" id="pers-cedula" required placeholder="V-12345678" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono uppercase focus:border-cyan-500">
                     </div>
                     <div>
                         <label class="block text-[11px] font-medium text-slate-300 mb-1">Cargo *</label>
-                        <input type="text" id="pers-cargo" required placeholder="Mecánico, Supervisor..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white uppercase focus:border-cyan-500">
+                        <input type="text" id="pers-cargo" required placeholder="MecÃ¡nico, Supervisor..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white uppercase focus:border-cyan-500">
                     </div>
                 </div>
                 <div>
@@ -661,11 +661,11 @@
                     <input type="text" id="login-user" required value="admin" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-500">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-300 mb-1">Contraseña</label>
-                    <input type="password" id="login-pass" required value="admin123" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-500">
+                    <label class="block text-[11px] font-medium text-slate-300 mb-1">ContraseÃ±a</label>
+                    <input type="password" id="login-pass" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-500">
                 </div>
                 <button type="submit" class="w-full py-2 bg-gradient-to-r from-amber-600 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-slate-950 font-bold rounded-lg text-xs shadow-lg shadow-amber-500/20 transition-all">
-                    Iniciar Sesión
+                    Iniciar SesiÃ³n
                 </button>
             </form>
         </div>
@@ -696,46 +696,46 @@
                     <div class="space-y-0.5">
                         <h2 class="text-base font-black tracking-wide uppercase">MINERA LOS CABALLOS, C.A.</h2>
                         <p class="text-[11px] font-mono font-bold text-slate-700">RIF: J-41110111-2</p>
-                        <p class="text-[10px] text-slate-600">Sistema Automatizado de Control de Inventario y Almacén</p>
+                        <p class="text-[10px] text-slate-600">Sistema Automatizado de Control de Inventario y AlmacÃ©n</p>
                     </div>
                     <div class="text-right space-y-0.5">
                         <h1 id="rep-title" class="text-sm font-black uppercase text-amber-900">INFORME GENERAL</h1>
                         <p id="rep-subtitle" class="text-[10px] font-medium text-slate-600"></p>
-                        <p class="text-[10px] text-slate-500 font-mono">Emisión: <span id="rep-date"></span> | Por: <span id="rep-user"></span></p>
+                        <p class="text-[10px] text-slate-500 font-mono">EmisiÃ³n: <span id="rep-date"></span> | Por: <span id="rep-user"></span></p>
                     </div>
                 </div>
 
                 <!-- Resumen de Totales / KPIs si aplica -->
                 <div id="rep-kpis-container" class="grid grid-cols-3 gap-3 hidden">
-                    <!-- Dinámico -->
+                    <!-- DinÃ¡mico -->
                 </div>
 
                 <!-- Tabla de Datos del Reporte -->
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-[10px] border border-black border-collapse" id="rep-table">
                         <thead id="rep-thead" class="bg-slate-100 font-bold border-b border-black">
-                            <!-- Dinámico -->
+                            <!-- DinÃ¡mico -->
                         </thead>
                         <tbody id="rep-tbody" class="divide-y divide-slate-300 font-mono">
-                            <!-- Dinámico -->
+                            <!-- DinÃ¡mico -->
                         </tbody>
                         <tfoot id="rep-tfoot" class="border-t-2 border-black bg-slate-100 font-bold">
-                            <!-- Dinámico -->
+                            <!-- DinÃ¡mico -->
                         </tfoot>
                     </table>
                 </div>
 
-                <!-- Firmas de Auditoría y Control -->
+                <!-- Firmas de AuditorÃ­a y Control -->
                 <div class="grid grid-cols-3 gap-4 pt-6 text-[9px] text-center border-t border-black">
                     <div class="space-y-1">
                         <div class="h-10 border-b border-dotted border-black"></div>
                         <p class="font-bold uppercase">Elaborado por</p>
-                        <p class="text-slate-600">Almacén & Control de Stock</p>
+                        <p class="text-slate-600">AlmacÃ©n & Control de Stock</p>
                     </div>
                     <div class="space-y-1">
                         <div class="h-10 border-b border-dotted border-black"></div>
                         <p class="font-bold uppercase">Revisado por</p>
-                        <p class="text-slate-600">Supervisión de Guardia</p>
+                        <p class="text-slate-600">SupervisiÃ³n de Guardia</p>
                     </div>
                     <div class="space-y-1">
                         <div class="h-10 border-b border-dotted border-black"></div>

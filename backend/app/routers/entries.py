@@ -76,18 +76,22 @@ def registrar_entrada(
     usuario: Usuario = Depends(get_current_user)
 ):
     try:
-        entrada = procesar_entrada(
-            db=db,
-            tipo_entrada=entrada_in.tipo_entrada,
+        entrada = Entrada(
             id_proveedor=entrada_in.id_proveedor,
             numero_nota_entrega=entrada_in.numero_nota_entrega,
+            tipo_entrada=entrada_in.tipo_entrada,
             id_centro_costo_destino=entrada_in.id_centro_costo_destino,
             id_personal_recibe=entrada_in.id_personal_recibe,
+            archivo_anexo=entrada_in.archivo_anexo,
             observaciones=entrada_in.observaciones,
-            detalles=[d.dict() for d in entrada_in.detalles],
-            registrado_por=usuario.nombre_completo or usuario.username
+            registrado_por=usuario.nombre_completo or usuario.nombre_usuario
         )
-        return entrada
+        return procesar_entrada(
+            db=db,
+            entrada=entrada,
+            items_data=entrada_in.detalles,
+            usuario_nombre=usuario.nombre_completo or usuario.nombre_usuario
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -102,8 +106,7 @@ def anular_entrada_endpoint(
         entrada = anular_entrada(
             db=db,
             id_entrada=id_entrada,
-            motivo=data.motivo_anulacion,
-            anulado_por=usuario.nombre_completo or usuario.username
+            motivo=data.motivo_anulacion
         )
         return entrada
     except ValueError as e:

@@ -148,6 +148,8 @@ class ProductoBase(BaseModel):
 class ProductoCreate(ProductoBase):
     id: Optional[int] = None
     stock_minimo: float = 0.0
+    stock_inicial: float = 0.0
+    costo_unitario_inicial: float = 0.0
 
 class ProductoUpdate(BaseModel):
     nombre: Optional[str] = None
