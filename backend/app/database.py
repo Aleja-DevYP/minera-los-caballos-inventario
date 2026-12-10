@@ -5,7 +5,7 @@ la cual se heredan todos los modelos. Soporta PostgreSQL (producción en
 Render) y SQLite (desarrollo local).
 """
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
@@ -19,9 +19,13 @@ if db_url.startswith("postgres://"):
 
 # Argumentos extra para el motor. SQLite necesita desactivar la restricción
 # de "misma hebra" porque FastAPI puede servir varias peticiones en paralelo.
+# En PostgreSQL ponemos timeout corto: si la base está pausada, /api/health
+# debe responder 503 en segundos, no quedarse colgado.
 connect_args = {}
 if "sqlite" in db_url:
     connect_args = {"check_same_thread": False}
+elif db_url.startswith("postgresql"):
+    connect_args = {"connect_timeout": 10}
 
 # Motor y sesión: cada petición abre/cierra su propia sesión (ver get_db).
 engine = create_engine(
@@ -46,3 +50,17 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def check_connection() -> bool:
+    """Comprueba que la base responda. Lo usa /api/health.
+
+    No lanza excepción: un despliegue sin base debe seguir sirviendo y
+    reportar el problema, no morir en el arranque.
+    """
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True
+    except Exception:
+        return False
