@@ -1,6 +1,9 @@
 fastapi>=0.111.0
 uvicorn>=0.30.1
-sqlalchemy>=2.0.30
+# Techo en 2.1: desde esa version SQLAlchemy usa psycopg (v3) por defecto
+# para postgresql:// y el proyecto trae psycopg2-binary. Sin el techo, Render
+# instalaba 2.1.x y el arranque moria con ModuleNotFoundError: psycopg.
+sqlalchemy>=2.0.30,<2.1
 pydantic>=2.7.4
 pydantic-settings>=2.3.4
 psycopg2-binary>=2.9.9
